@@ -57,6 +57,7 @@ export interface PortfolioSummary {
   isEquityWeightValid: boolean;
   isSafeHavenWeightValid: boolean;
   weightWarnings: string[];
+  budgetNotices: string[];
 }
 
 export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {

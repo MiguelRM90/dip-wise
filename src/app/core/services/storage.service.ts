@@ -38,16 +38,16 @@ export class StorageService {
   private loadAssetsFromStorage(): Asset[] {
     try {
       const raw = localStorage.getItem(ASSETS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+      if (raw !== null) {
+        const parsed: unknown = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed as Asset[];
         }
       }
     } catch {
       // LocalStorage access failed or invalid JSON
     }
-    return [...DEFAULT_SEED_ASSETS];
+    return structuredClone(DEFAULT_SEED_ASSETS);
   }
 
   private loadSettingsFromStorage(): PortfolioSettings {
@@ -69,7 +69,7 @@ export class StorageService {
     } catch {
       // LocalStorage access failed or invalid JSON
     }
-    return { ...DEFAULT_PORTFOLIO_SETTINGS };
+    return structuredClone(DEFAULT_PORTFOLIO_SETTINGS);
   }
 
   private persistAssets(assets: Asset[]): void {
@@ -90,9 +90,7 @@ export class StorageService {
 
   saveAsset(asset: Asset): void {
     this.assets.update((current) => {
-      const index = current.findIndex(
-        (a) => a.id === asset.id || (a.isin === asset.isin && a.isin.trim().length > 0),
-      );
+      const index = current.findIndex((a) => a.id === asset.id);
       if (index >= 0) {
         const updated = [...current];
         updated[index] = { ...current[index], ...asset };
@@ -197,7 +195,7 @@ export class StorageService {
   }
 
   resetToDefaults(): void {
-    this.assets.set([...DEFAULT_SEED_ASSETS]);
-    this.settings.set({ ...DEFAULT_PORTFOLIO_SETTINGS });
+    this.assets.set(structuredClone(DEFAULT_SEED_ASSETS));
+    this.settings.set(structuredClone(DEFAULT_PORTFOLIO_SETTINGS));
   }
 }

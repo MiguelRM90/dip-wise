@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PwaToastService } from 'pwa-ui-core/services';
 import { PortfolioSettings, StorageService } from '../../../../core';
@@ -19,10 +19,23 @@ export class SettingsModalComponent {
 
   readonly activeTab = signal<'strategy' | 'api' | 'backup'>('strategy');
 
-  settings: PortfolioSettings = { ...this.storage.settings() };
+  settings: PortfolioSettings = this.cloneSettings();
 
   constructor() {
-    this.settings = { ...this.storage.settings() };
+    effect(() => {
+      if (this.isOpen()) {
+        this.settings = untracked(() => this.cloneSettings());
+      }
+    });
+  }
+
+  private cloneSettings(): PortfolioSettings {
+    return structuredClone(this.storage.settings());
+  }
+
+  handleClose(): void {
+    this.settings = this.cloneSettings();
+    this.close.emit();
   }
 
   onEquityPercentageChange(val: number): void {
@@ -36,7 +49,7 @@ export class SettingsModalComponent {
   }
 
   saveSettings(): void {
-    this.storage.updateSettings(this.settings);
+    this.storage.updateSettings(structuredClone(this.settings));
     this.toast.success('Configuración guardada', 'Los nuevos parámetros han sido aplicados.');
     this.close.emit();
   }
@@ -57,7 +70,7 @@ export class SettingsModalComponent {
       const content = e.target?.result as string;
       const res = this.storage.importBackup(content);
       if (res.success) {
-        this.settings = { ...this.storage.settings() };
+        this.settings = this.cloneSettings();
         this.toast.success('Restauración completada', res.message);
       } else {
         this.toast.error('Error al importar', res.message);
@@ -75,7 +88,7 @@ export class SettingsModalComponent {
       )
     ) {
       this.storage.resetToDefaults();
-      this.settings = { ...this.storage.settings() };
+      this.settings = this.cloneSettings();
       this.toast.info('Valores restablecidos', 'Se han restaurado los activos de ejemplo.');
     }
   }

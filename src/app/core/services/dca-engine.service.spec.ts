@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { DcaEngineService } from './dca-engine.service';
 import { StorageService } from './storage.service';
 import { PortfolioSettings } from '../models/portfolio.model';
+import { DRAWDOWN_BRACKETS } from '../constants/drawdown-brackets';
 import { Asset } from '../models/asset.model';
 
 describe('DcaEngineService', () => {
@@ -233,6 +234,53 @@ describe('DcaEngineService', () => {
       expect(summary.allocatedBudget).toBe(600.0);
       expect(summary.unallocatedRemainder).toBe(0);
       expect(summary.isExactMatch).toBe(true);
+    });
+
+    it('should reassign safe haven budget to equities when there are no safe haven assets', () => {
+      const equityOnly = mockAssets.filter((a) => a.category === 'equity');
+      const summary = service.calculateAllocations(equityOnly, mockSettings);
+
+      expect(summary.allocatedBudget).toBe(600);
+      expect(summary.equityBudget).toBe(600);
+      expect(summary.safeHavenBudget).toBe(0);
+      expect(summary.unallocatedRemainder).toBe(0);
+      expect(summary.isExactMatch).toBe(true);
+      expect(summary.budgetNotices.length).toBe(1);
+    });
+
+    it('should reassign equity budget to safe haven when there are no equity assets', () => {
+      const safeHavenOnly = mockAssets.filter((a) => a.category === 'safe_haven');
+      const summary = service.calculateAllocations(safeHavenOnly, mockSettings);
+
+      expect(summary.allocatedBudget).toBe(600);
+      expect(summary.equityBudget).toBe(0);
+      expect(summary.safeHavenBudget).toBe(600);
+      expect(summary.unallocatedRemainder).toBe(0);
+      expect(summary.isExactMatch).toBe(true);
+      expect(summary.budgetNotices.length).toBe(1);
+    });
+
+    it('should normalize category and equity pool ratios when they do not sum to 100', () => {
+      const unnormalizedSettings: PortfolioSettings = {
+        ...mockSettings,
+        equityPercentage: 60,
+        safeHavenPercentage: 20,
+        equityFixedBaseRatio: 30,
+        equityDynamicRatio: 30,
+      };
+      const summary = service.calculateAllocations(mockAssets, unnormalizedSettings);
+
+      expect(summary.allocatedBudget).toBe(600);
+      expect(summary.unallocatedRemainder).toBe(0);
+      expect(summary.isExactMatch).toBe(true);
+    });
+
+    it('should keep calculatePoints and getTramoInfo aligned with DRAWDOWN_BRACKETS', () => {
+      for (const bracket of DRAWDOWN_BRACKETS) {
+        const sampleDrawdown = bracket.maxDrawdown ?? 50;
+        expect(service.calculatePoints(sampleDrawdown)).toBe(bracket.points);
+        expect(service.getTramoInfo(sampleDrawdown)).toEqual(bracket.tramo);
+      }
     });
   });
 });

@@ -203,6 +203,20 @@ export class AssetModalComponent {
       return;
     }
 
+    const normalizedIsin = this.formIsin.trim().toUpperCase();
+    const editingId = this.editingAsset()?.id;
+    const duplicateAsset = this.storage
+      .assets()
+      .find((a) => a.id !== editingId && a.isin.trim().toUpperCase() === normalizedIsin);
+
+    if (duplicateAsset) {
+      this.toast.error(
+        'ISIN duplicado',
+        `Ya existe un activo con el ISIN ${normalizedIsin} (${duplicateAsset.ticker}).`,
+      );
+      return;
+    }
+
     const projectedWeight = this.getCategoryProjectedWeight();
     const isWeightValid = Math.abs(projectedWeight - 100) < 0.01;
 
