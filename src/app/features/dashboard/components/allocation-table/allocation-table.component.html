@@ -83,6 +83,21 @@
     </div>
   }
 
+  <!-- Non-EUR Currency Notice Banner -->
+  @if (nonEurCurrencies().length > 0) {
+    <div
+      class="mx-4 sm:mx-5 mt-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 flex items-start gap-3 text-xs"
+    >
+      <span class="text-base shrink-0 leading-none">💱</span>
+      <div>
+        <span class="font-bold">Cotizaciones en divisa distinta a EUR:</span>
+        {{ nonEurCurrencies().join(', ') }}. El cálculo de caída (%) sigue siendo válido mientras el
+        precio actual y el ATH estén en la misma divisa; las aportaciones recomendadas se muestran
+        en EUR.
+      </div>
+    </div>
+  }
+
   <!-- Main Table / Responsive View -->
   <div class="overflow-x-auto">
     <table class="w-full text-left border-collapse text-xs">
@@ -92,8 +107,8 @@
         >
           <th scope="col" class="py-3 px-4 sticky-col sticky-col-header">Activo / ISIN</th>
           <th scope="col" class="py-3 px-3">Categoría</th>
-          <th scope="col" class="py-3 px-3 text-right whitespace-nowrap col-price">ATH (€)</th>
-          <th scope="col" class="py-3 px-3 text-right whitespace-nowrap col-price">Precio Actual (€)</th>
+          <th scope="col" class="py-3 px-3 text-right whitespace-nowrap col-price">ATH</th>
+          <th scope="col" class="py-3 px-3 text-right whitespace-nowrap col-price">Precio Actual</th>
           <th scope="col" class="py-3 px-3 text-center">Caída %</th>
           <th scope="col" class="py-3 px-3 text-center">Puntos</th>
           <th scope="col" class="py-3 px-3 text-center">Pond. Base (%)</th>
@@ -112,6 +127,23 @@
             <td class="py-3 px-4 sticky-col sticky-col-cell">
               <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <span class="truncate">{{ row.asset.ticker }}</span>
+                @if (row.asset.currency) {
+                  <span
+                    class="text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0"
+                    [ngClass]="
+                      isNonEur(row.asset.currency)
+                        ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    "
+                    [title]="
+                      isNonEur(row.asset.currency)
+                        ? 'Cotiza en ' + row.asset.currency + ' (aportación en EUR)'
+                        : 'Cotiza en EUR'
+                    "
+                  >
+                    {{ row.asset.currency }}
+                  </span>
+                }
                 <!-- Status Indicator -->
                 @if (row.asset.status === 'loading') {
                   <span
@@ -160,6 +192,7 @@
 
             <!-- ATH (Inline Editable) -->
             <td class="py-3 px-3 whitespace-nowrap text-right col-price">
+              @let unitSuffix = currencySuffix(row.asset.currency);
               <div class="inline-price-field ml-auto">
                 <input
                   type="text"
@@ -168,11 +201,17 @@
                   (ngModelChange)="onPriceChange(row.asset, row.asset.currentPrice, $event)"
                   (focus)="selectInputText($event)"
                   class="inline-price-input"
+                  [class.inline-price-input--code]="unitSuffix.length > 1"
                   placeholder="0.00"
                   [title]="'Editar ATH de ' + row.asset.ticker"
                   [attr.aria-label]="'Editar ATH de ' + row.asset.ticker"
                 />
-                <span class="inline-price-suffix" aria-hidden="true">€</span>
+                <span
+                  class="inline-price-suffix"
+                  [class.inline-price-suffix--code]="unitSuffix.length > 1"
+                  aria-hidden="true"
+                  >{{ unitSuffix }}</span
+                >
               </div>
             </td>
 
@@ -186,11 +225,17 @@
                   (ngModelChange)="onPriceChange(row.asset, $event, row.asset.athPrice)"
                   (focus)="selectInputText($event)"
                   class="inline-price-input"
+                  [class.inline-price-input--code]="unitSuffix.length > 1"
                   placeholder="0.00"
                   [title]="'Editar precio actual de ' + row.asset.ticker"
                   [attr.aria-label]="'Editar precio actual de ' + row.asset.ticker"
                 />
-                <span class="inline-price-suffix" aria-hidden="true">€</span>
+                <span
+                  class="inline-price-suffix"
+                  [class.inline-price-suffix--code]="unitSuffix.length > 1"
+                  aria-hidden="true"
+                  >{{ unitSuffix }}</span
+                >
               </div>
             </td>
 

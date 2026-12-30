@@ -4,15 +4,15 @@
    ========================================================================== */
 
 .col-price {
-  width: 110px;
-  min-width: 110px;
+  width: 118px;
+  min-width: 118px;
 }
 
 .inline-price-field {
   position: relative;
   display: inline-flex;
   align-items: center;
-  width: 104px;
+  width: 112px;
 }
 
 .inline-price-input {
@@ -61,6 +61,14 @@
   color: var(--pwa-text-muted, #59677a);
   pointer-events: none;
   user-select: none;
+}
+
+.inline-price-input--code {
+  padding-right: 2.35rem;
+}
+
+.inline-price-suffix--code {
+  font-size: 0.65rem;
 }
 
 /* Fail-safe dark mode styles */

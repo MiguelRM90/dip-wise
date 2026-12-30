@@ -9,12 +9,27 @@ import {
   YahooSearchQuote,
   YahooSearchResponse,
 } from '../models/quote.model';
+import {
+  isValidPositivePrice,
+  normalizeCurrencyCode,
+  sanitizeProviderText,
+  settleWithConcurrency,
+  validateQuoteNumbers,
+} from '../utils/market-quote.utils';
 import { StorageService } from './storage.service';
+
+interface AssetQuoteSnapshot {
+  id: string;
+  isin: string;
+  ticker: string;
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class QuoteService {
+  static readonly MAX_CONCURRENCY = 3;
+
   private readonly http = inject(HttpClient);
   private readonly storage = inject(StorageService);
 
@@ -22,11 +37,16 @@ export class QuoteService {
   readonly lastSyncTimestamp = signal<string | null>(localStorage.getItem('dipwise_last_sync'));
 
   /**
-   * Refreshes market quotes for all assets in the portfolio
+   * Refreshes market quotes for all assets in the portfolio with bounded concurrency
    */
   async updateAllQuotes(): Promise<{ successCount: number; failureCount: number }> {
-    const assets = this.storage.assets();
-    if (assets.length === 0) {
+    const snapshots: AssetQuoteSnapshot[] = this.storage.assets().map((asset) => ({
+      id: asset.id,
+      isin: asset.isin,
+      ticker: asset.ticker,
+    }));
+
+    if (snapshots.length === 0 || this.isUpdating()) {
       return { successCount: 0, failureCount: 0 };
     }
 
@@ -34,80 +54,116 @@ export class QuoteService {
     let successCount = 0;
     let failureCount = 0;
 
-    for (const asset of assets) {
-      this.storage.updateAssetStatus(asset.id, 'loading', 'Fetching live market quote...');
-    }
-
-    // Process concurrently with rate-limiting safety
-    const results = await Promise.allSettled(assets.map((asset) => this.fetchQuoteForAsset(asset)));
-
-    const nowIso = new Date().toISOString();
-
-    results.forEach((res, index) => {
-      const asset = assets[index];
-      if (res.status === 'fulfilled' && res.value.success && res.value.price) {
-        successCount++;
-        const fetchedPrice = res.value.price;
-        // Keep previous ATH if it was higher than the fetched 52w high, or use the higher one
-        const newAth = Math.max(asset.athPrice || 0, res.value.ath || 0, fetchedPrice);
-
-        this.storage.updateInlinePrices(asset.id, fetchedPrice, newAth);
-        this.storage.updateAssetStatus(
-          asset.id,
-          'success',
-          `Updated at ${new Date().toLocaleTimeString()}`,
-          nowIso,
-        );
-      } else {
-        failureCount++;
-        const errorMsg = res.status === 'fulfilled' ? res.value.error : 'Network connection failed';
-        this.storage.updateAssetStatus(
-          asset.id,
-          'error',
-          errorMsg || 'Failed to fetch quote. Manual entry available.',
-          nowIso,
-        );
-      }
-    });
-
-    this.lastSyncTimestamp.set(nowIso);
     try {
-      localStorage.setItem('dipwise_last_sync', nowIso);
-    } catch {
-      // Storage failure ignore
-    }
+      for (const snap of snapshots) {
+        this.storage.updateAssetStatus(snap.id, 'loading', 'Fetching live market quote...');
+      }
 
-    this.isUpdating.set(false);
-    return { successCount, failureCount };
+      const results = await settleWithConcurrency(
+        snapshots,
+        QuoteService.MAX_CONCURRENCY,
+        (snap) => this.resolveAndFetchSnapshot(snap),
+      );
+
+      const nowIso = new Date().toISOString();
+
+      results.forEach((res, index) => {
+        const snap = snapshots[index];
+        const outcome: QuoteFetchResult =
+          res.status === 'fulfilled'
+            ? res.value
+            : {
+                isin: snap.isin,
+                ticker: snap.ticker,
+                success: false,
+                error: 'Network connection failed',
+              };
+
+        if (outcome.success && outcome.price !== undefined) {
+          successCount++;
+        } else {
+          failureCount++;
+        }
+
+        this.storage.applyAssetQuoteResult(snap.id, snap.ticker, outcome, nowIso);
+      });
+
+      this.lastSyncTimestamp.set(nowIso);
+      try {
+        localStorage.setItem('dipwise_last_sync', nowIso);
+      } catch {
+        // Storage failure ignore
+      }
+
+      return { successCount, failureCount };
+    } finally {
+      this.isUpdating.set(false);
+    }
   }
 
   /**
-   * Updates quote for a single asset
+   * Updates quote for a single asset in the store without mutating the input object
    */
   async updateSingleAssetQuote(asset: Asset): Promise<QuoteFetchResult> {
-    this.storage.updateAssetStatus(asset.id, 'loading', 'Fetching market quote...');
-    const result = await this.fetchQuoteForAsset(asset);
+    const snapshot: AssetQuoteSnapshot = {
+      id: asset.id,
+      isin: asset.isin,
+      ticker: asset.ticker,
+    };
+
+    this.storage.updateAssetStatus(snapshot.id, 'loading', 'Fetching market quote...');
+    const result = await this.resolveAndFetchSnapshot(snapshot);
     const nowIso = new Date().toISOString();
 
-    if (result.success && result.price) {
-      const newAth = Math.max(asset.athPrice || 0, result.ath || 0, result.price);
-      this.storage.updateInlinePrices(asset.id, result.price, newAth);
-      this.storage.updateAssetStatus(
-        asset.id,
-        'success',
-        `Updated at ${new Date().toLocaleTimeString()}`,
-        nowIso,
-      );
-    } else {
-      this.storage.updateAssetStatus(
-        asset.id,
-        'error',
-        result.error || 'Failed to fetch quote',
-        nowIso,
-      );
+    this.storage.applyAssetQuoteResult(snapshot.id, snapshot.ticker, result, nowIso);
+    return result;
+  }
+
+  /**
+   * Pure, side-effect-free quote fetch for previews and asset modal lookups
+   */
+  async fetchQuote(ticker: string, isin = ''): Promise<QuoteFetchResult> {
+    const cleanTicker = ticker.trim();
+    const cleanIsin = isin.trim();
+
+    if (!cleanTicker) {
+      return {
+        isin: cleanIsin,
+        ticker: cleanTicker,
+        success: false,
+        error: 'Ticker symbol is required for automated quotes',
+      };
     }
 
-    return result;
+    const { provider, apiKey, corsProxyUrl, customProxyUrlTemplate } =
+      this.storage.settings().apiSettings;
+
+    try {
+      switch (provider) {
+        case 'yahoo_cors':
+          return await this.fetchYahooCorsQuote(cleanTicker, cleanIsin, corsProxyUrl);
+
+        case 'fmp':
+          return await this.fetchFmpQuote(cleanTicker, cleanIsin, apiKey);
+
+        case 'alphavantage':
+          return await this.fetchAlphaVantageQuote(cleanTicker, cleanIsin, apiKey);
+
+        case 'custom_proxy':
+          return await this.fetchCustomProxyQuote(cleanTicker, cleanIsin, customProxyUrlTemplate);
+
+        default:
+          return await this.fetchYahooCorsQuote(cleanTicker, cleanIsin, corsProxyUrl);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Market request failed';
+      return {
+        isin: cleanIsin,
+        ticker: cleanTicker,
+        success: false,
+        error: msg,
+      };
+    }
   }
 
   /**
@@ -117,15 +173,36 @@ export class QuoteService {
     const cleanQuery = query.trim();
     if (!cleanQuery) return [];
 
-    const settings = this.storage.settings();
-    const proxyBase = settings.apiSettings.corsProxyUrl;
+    const proxyBase = this.storage.settings().apiSettings.corsProxyUrl;
     const requestUrl = this.getYahooSearchUrl(cleanQuery, proxyBase);
 
     try {
       const response = await firstValueFrom(
         this.http.get<YahooSearchResponse>(requestUrl).pipe(timeout(10000)),
       );
-      return response.quotes || [];
+
+      if (!response || typeof response !== 'object' || !Array.isArray(response.quotes)) {
+        return [];
+      }
+
+      return response.quotes
+        .filter(
+          (q): q is YahooSearchQuote =>
+            q !== null &&
+            typeof q === 'object' &&
+            typeof q.symbol === 'string' &&
+            q.symbol.trim().length > 0 &&
+            q.symbol.trim().length <= 32,
+        )
+        .map((q) => ({
+          symbol: q.symbol.trim(),
+          shortname: sanitizeProviderText(q.shortname),
+          longname: sanitizeProviderText(q.longname),
+          exchange: sanitizeProviderText(q.exchange, 32),
+          exchDisp: sanitizeProviderText(q.exchDisp, 64),
+          typeDisp: sanitizeProviderText(q.typeDisp, 32),
+          quoteType: sanitizeProviderText(q.quoteType, 32),
+        }));
     } catch (err: unknown) {
       console.warn('Yahoo Finance search failed:', err);
       return [];
@@ -155,62 +232,33 @@ export class QuoteService {
     };
   }
 
-  /**
-   * Dispatches fetch depending on the configured API provider
-   */
-  private async fetchQuoteForAsset(asset: Asset): Promise<QuoteFetchResult> {
-    const settings = this.storage.settings();
-    const { provider, apiKey, corsProxyUrl, customProxyUrlTemplate } = settings.apiSettings;
-    let ticker = asset.ticker.trim();
+  private async resolveAndFetchSnapshot(snapshot: {
+    isin: string;
+    ticker: string;
+  }): Promise<QuoteFetchResult> {
+    const cleanTicker = snapshot.ticker.trim();
+    const cleanIsin = snapshot.isin.trim();
 
-    // Auto-resolve ticker from ISIN if ticker is missing
-    if (!ticker && asset.isin.trim()) {
-      const resolved = await this.resolveTickerFromIsin(asset.isin.trim());
-      if (resolved?.symbol) {
-        ticker = resolved.symbol;
-        asset.ticker = ticker;
-        if (!asset.name && resolved.name) {
-          asset.name = resolved.name;
-        }
-        this.storage.saveAsset(asset);
+    if (!cleanTicker && cleanIsin) {
+      const resolved = await this.resolveTickerFromIsin(cleanIsin);
+      if (!resolved?.symbol) {
+        return {
+          isin: cleanIsin,
+          ticker: '',
+          success: false,
+          error: 'Ticker symbol is required for automated quotes',
+        };
       }
-    }
 
-    if (!ticker) {
+      const quote = await this.fetchQuote(resolved.symbol, cleanIsin);
       return {
-        isin: asset.isin,
-        ticker,
-        success: false,
-        error: 'Ticker symbol is required for automated quotes',
+        ...quote,
+        ticker: quote.ticker || resolved.symbol,
+        name: quote.name || resolved.name,
       };
     }
 
-    try {
-      switch (provider) {
-        case 'yahoo_cors':
-          return await this.fetchYahooCorsQuote(ticker, asset.isin, corsProxyUrl);
-
-        case 'fmp':
-          return await this.fetchFmpQuote(ticker, asset.isin, apiKey);
-
-        case 'alphavantage':
-          return await this.fetchAlphaVantageQuote(ticker, asset.isin, apiKey);
-
-        case 'custom_proxy':
-          return await this.fetchCustomProxyQuote(ticker, asset.isin, customProxyUrlTemplate);
-
-        default:
-          return await this.fetchYahooCorsQuote(ticker, asset.isin, corsProxyUrl);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Market request failed';
-      return {
-        isin: asset.isin,
-        ticker,
-        success: false,
-        error: msg,
-      };
-    }
+    return this.fetchQuote(cleanTicker, cleanIsin);
   }
 
   private async fetchYahooCorsQuote(
@@ -224,8 +272,27 @@ export class QuoteService {
       this.http.get<YahooChartResponse>(requestUrl).pipe(timeout(10000)),
     );
 
-    const result = response.chart?.result?.[0];
-    if (!result) {
+    if (!response || typeof response !== 'object') {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: 'Invalid response from Yahoo Finance',
+      };
+    }
+
+    if (response.chart?.error) {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: sanitizeProviderText(response.chart.error.description) || 'Yahoo Finance error',
+      };
+    }
+
+    const result = Array.isArray(response.chart?.result) ? response.chart.result[0] : undefined;
+    const meta = result?.meta;
+    if (!meta || typeof meta !== 'object') {
       return {
         isin,
         ticker,
@@ -234,25 +301,62 @@ export class QuoteService {
       };
     }
 
-    const price = result.meta.regularMarketPrice;
-    let high = result.meta.fiftyTwoWeekHigh ?? price;
+    const rawPrice = meta.regularMarketPrice;
+    if (!isValidPositivePrice(rawPrice)) {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: 'Invalid market price in Yahoo Finance response',
+      };
+    }
 
-    // Check indicator highs if fiftyTwoWeekHigh is not directly present
-    const highs = result.indicators?.quote?.[0]?.high;
-    if (highs && highs.length > 0) {
-      const validHighs = highs.filter((h): h is number => typeof h === 'number' && !isNaN(h));
-      if (validHighs.length > 0) {
-        high = Math.max(high, ...validHighs);
-      }
+    const quoteSeries = result.indicators?.quote?.[0];
+    const barHighs = Array.isArray(quoteSeries?.high)
+      ? quoteSeries.high.filter(isValidPositivePrice)
+      : [];
+    const barCloses = Array.isArray(quoteSeries?.close)
+      ? quoteSeries.close.filter(isValidPositivePrice)
+      : [];
+    const historicalSeries = barHighs.length > 0 ? barHighs : barCloses;
+
+    const valid52w = isValidPositivePrice(meta.fiftyTwoWeekHigh) ? meta.fiftyTwoWeekHigh : undefined;
+    const validDayHigh = isValidPositivePrice(meta.regularMarketDayHigh)
+      ? meta.regularMarketDayHigh
+      : undefined;
+
+    let athSource: QuoteFetchResult['athSource'];
+    let rawAth: number | undefined;
+
+    if (historicalSeries.length > 0) {
+      athSource = 'all_time';
+      rawAth = Math.max(rawPrice, ...historicalSeries, valid52w ?? 0, validDayHigh ?? 0);
+    } else if (valid52w !== undefined) {
+      athSource = '52w';
+      rawAth = Math.max(rawPrice, valid52w, validDayHigh ?? 0);
+    } else {
+      athSource = 'none';
+      rawAth = undefined;
+    }
+
+    const validated = validateQuoteNumbers(rawPrice, rawAth);
+    if (!validated.valid) {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: validated.error,
+      };
     }
 
     return {
       isin,
       ticker,
-      price: Math.round(price * 100) / 100,
-      ath: Math.round(high * 100) / 100,
-      name: result.meta.shortName || result.meta.longName,
-      currency: result.meta.currency,
+      price: validated.price,
+      ath: validated.ath,
+      athSource,
+      name: sanitizeProviderText(meta.shortName) || sanitizeProviderText(meta.longName),
+      currency: normalizeCurrencyCode(meta.currency),
       success: true,
     };
   }
@@ -272,31 +376,44 @@ export class QuoteService {
     }
 
     interface FmpItem {
-      price: number;
-      yearHigh?: number;
-      name?: string;
+      price?: unknown;
+      yearHigh?: unknown;
+      name?: unknown;
+      currency?: unknown;
     }
 
     const url = `https://financialmodelingprep.com/api/v3/quote/${encodeURIComponent(ticker)}?apikey=${apiKey}`;
     const data = await firstValueFrom(this.http.get<FmpItem[]>(url).pipe(timeout(10000)));
 
-    if (Array.isArray(data) && data.length > 0) {
-      const item = data[0];
+    if (!Array.isArray(data) || data.length === 0 || data[0] === null || typeof data[0] !== 'object') {
       return {
         isin,
         ticker,
-        price: item.price,
-        ath: item.yearHigh ?? item.price,
-        name: item.name,
-        success: true,
+        success: false,
+        error: 'No quote returned from FMP',
+      };
+    }
+
+    const item = data[0];
+    const validated = validateQuoteNumbers(item.price, item.yearHigh);
+    if (!validated.valid) {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: validated.error,
       };
     }
 
     return {
       isin,
       ticker,
-      success: false,
-      error: 'No quote returned from FMP',
+      price: validated.price,
+      ath: validated.ath,
+      athSource: validated.ath !== undefined ? '52w' : 'none',
+      name: sanitizeProviderText(item.name),
+      currency: normalizeCurrencyCode(item.currency),
+      success: true,
     };
   }
 
@@ -316,32 +433,67 @@ export class QuoteService {
 
     interface AvResponse {
       'Global Quote'?: {
-        '05. price'?: string;
-        '03. high'?: string;
+        '05. price'?: unknown;
       };
+      Note?: unknown;
+      Information?: unknown;
+      'Error Message'?: unknown;
     }
 
     const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${apiKey}`;
     const data = await firstValueFrom(this.http.get<AvResponse>(url).pipe(timeout(10000)));
 
-    const quote = data['Global Quote'];
-    if (quote && quote['05. price']) {
-      const price = parseFloat(quote['05. price']);
-      const high = quote['03. high'] ? parseFloat(quote['03. high']) : price;
+    if (!data || typeof data !== 'object') {
       return {
         isin,
         ticker,
-        price,
-        ath: high,
-        success: true,
+        success: false,
+        error: 'Invalid response from Alpha Vantage',
       };
     }
 
+    const apiMessage =
+      sanitizeProviderText(data['Error Message']) ||
+      sanitizeProviderText(data.Note) ||
+      sanitizeProviderText(data.Information);
+    if (apiMessage) {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: apiMessage,
+      };
+    }
+
+    const rawPriceText = data['Global Quote']?.['05. price'];
+    if (typeof rawPriceText !== 'string' || !rawPriceText.trim()) {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: 'No quote returned from Alpha Vantage',
+      };
+    }
+
+    const rawPrice = Number(rawPriceText.trim());
+    const validated = validateQuoteNumbers(rawPrice);
+    if (!validated.valid) {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: validated.error,
+      };
+    }
+
+    // Alpha Vantage GLOBAL_QUOTE only provides the daily high, not historical ATH
     return {
       isin,
       ticker,
-      success: false,
-      error: 'No quote returned from Alpha Vantage',
+      price: validated.price,
+      ath: undefined,
+      athSource: 'none',
+      success: true,
     };
   }
 
@@ -364,29 +516,42 @@ export class QuoteService {
       .replace('{isin}', encodeURIComponent(isin));
 
     interface GenericQuote {
-      price?: number;
-      ath?: number;
-      name?: string;
+      price?: unknown;
+      ath?: unknown;
+      name?: unknown;
+      currency?: unknown;
     }
 
     const data = await firstValueFrom(this.http.get<GenericQuote>(finalUrl).pipe(timeout(10000)));
 
-    if (data && typeof data.price === 'number') {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return {
         isin,
         ticker,
-        price: data.price,
-        ath: data.ath ?? data.price,
-        name: data.name,
-        success: true,
+        success: false,
+        error: 'Invalid JSON response from custom proxy',
+      };
+    }
+
+    const validated = validateQuoteNumbers(data.price, data.ath);
+    if (!validated.valid) {
+      return {
+        isin,
+        ticker,
+        success: false,
+        error: validated.error,
       };
     }
 
     return {
       isin,
       ticker,
-      success: false,
-      error: 'Invalid JSON response from custom proxy',
+      price: validated.price,
+      ath: validated.ath,
+      athSource: validated.ath !== undefined ? 'all_time' : 'none',
+      name: sanitizeProviderText(data.name),
+      currency: normalizeCurrencyCode(data.currency),
+      success: true,
     };
   }
 
@@ -410,10 +575,10 @@ export class QuoteService {
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
     if (isLocalhost && (!proxyBase || proxyBase.includes('allorigins.win'))) {
-      return `/api/yahoo/chart/${encodeURIComponent(ticker)}?interval=1d&range=1y`;
+      return `/api/yahoo/chart/${encodeURIComponent(ticker)}?interval=1mo&range=max`;
     }
 
-    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1y`;
+    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1mo&range=max`;
     const base = proxyBase || 'https://api.allorigins.win/raw?url=';
     return `${base}${encodeURIComponent(targetUrl)}`;
   }

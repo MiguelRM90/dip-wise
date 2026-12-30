@@ -1,8 +1,11 @@
+export type AthSource = 'all_time' | '52w' | 'none';
+
 export interface QuoteFetchResult {
   isin: string;
   ticker: string;
   price?: number;
   ath?: number;
+  athSource?: AthSource;
   name?: string;
   currency?: string;
   success: boolean;
@@ -10,13 +13,14 @@ export interface QuoteFetchResult {
 }
 
 export interface YahooChartResponse {
-  chart: {
+  chart?: {
     result?: Array<{
-      meta: {
-        currency: string;
-        symbol: string;
-        regularMarketPrice: number;
+      meta?: {
+        currency?: string;
+        symbol?: string;
+        regularMarketPrice?: number;
         fiftyTwoWeekHigh?: number;
+        regularMarketDayHigh?: number;
         shortName?: string;
         longName?: string;
       };
@@ -28,8 +32,8 @@ export interface YahooChartResponse {
       };
     }>;
     error?: {
-      code: string;
-      description: string;
+      code?: string;
+      description?: string;
     } | null;
   };
 }

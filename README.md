@@ -17,8 +17,8 @@ Users can manage their own portfolio of funds and ETFs by **ISIN**, persist thei
 - **🚀 Modern Angular Architecture**: Built with Angular 22 standalone components, Signal inputs/outputs, computed signals, and `inject()`.
 - **📱 PWA & Offline-First**: Built with `@angular/pwa`, Service Worker caching, web app manifest, installable on mobile and desktop.
 - **🎨 Tailwind CSS & Dark/Light Mode**: Responsive layout with automatic system theme detection and manual toggle.
-- **🛡️ 100% Client-Side Privacy**: No backend server, no tracking, zero database. All assets, settings, and keys are stored solely in `localStorage`.
-- **🔄 Live Quotes via ISIN / Ticker**: Automated quote updates with configurable providers (Yahoo Finance via CORS proxy, FinancialModelingPrep, Alpha Vantage, or custom proxy endpoint).
+- **🛡️ Local Portfolio Storage (Honest Privacy)**: No backend database or account tracking — your portfolio, settings, and API keys stay in `localStorage`. When fetching live quotes, the app contacts the configured provider (by default Yahoo Finance through the third-party `api.allorigins.win` CORS proxy, which sees the requested tickers/ISINs); you can switch to a self-hosted proxy, FMP, Alpha Vantage, or enter prices manually offline.
+- **🔄 Live Quotes via ISIN / Ticker**: Automated quote updates with true historical ATH from Yahoo Finance (`range=max&interval=1mo`), native quote currency display, and configurable providers (Yahoo Finance via CORS proxy, FinancialModelingPrep, Alpha Vantage without historical ATH, or custom proxy endpoint).
 - **✏️ Inline Simulation**: Direct in-table editing of prices and ATH with instant recalculation.
 - **⚖️ Hare-Niemeyer Exact Balancing**: Largest Remainder algorithm guarantees the sum of allocations matches your periodic budget to the exact euro/cent (`Difference: 0.00 €`).
 - **📊 Interactive Donut Visualizer**: Pure SVG responsive donut chart showing real-time allocation weights.

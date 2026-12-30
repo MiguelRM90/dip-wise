@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, output } from '@angular/core';
+import { Component, computed, inject, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PwaToastService } from 'pwa-ui-core/services';
 import {
@@ -8,6 +8,8 @@ import {
   QuoteService,
   StorageService,
   findDrawdownBracket,
+  formatCurrencySymbol,
+  isNonEurCurrency,
 } from '../../../../core';
 import { BRACKET_TONE_BADGE_CLASSES, DecimalInputDirective } from '../../../../shared';
 
@@ -27,7 +29,25 @@ export class AllocationTableComponent {
   readonly openAddAsset = output<void>();
   readonly editAsset = output<Asset>();
 
+  readonly nonEurCurrencies = computed(() => {
+    const codes = new Set<string>();
+    for (const row of this.dcaEngine.summary().allocations) {
+      if (row.asset.currency && isNonEurCurrency(row.asset.currency)) {
+        codes.add(row.asset.currency);
+      }
+    }
+    return Array.from(codes);
+  });
+
   protected readonly Math = Math;
+
+  currencySuffix(currency?: string): string {
+    return formatCurrencySymbol(currency);
+  }
+
+  isNonEur(currency?: string): boolean {
+    return isNonEurCurrency(currency);
+  }
 
   selectInputText(event: FocusEvent): void {
     const target = event.target;
@@ -45,9 +65,13 @@ export class AllocationTableComponent {
   async refreshAsset(asset: Asset): Promise<void> {
     const res = await this.quoteService.updateSingleAssetQuote(asset);
     if (res.success) {
+      const updatedAsset = this.storage.assets().find((a) => a.id === asset.id);
+      const unit = formatCurrencySymbol(res.currency ?? updatedAsset?.currency);
+      const athDisplay = updatedAsset?.athPrice ?? res.ath ?? res.price;
+      const athLabel = res.athSource === 'none' ? 'ATH manual' : 'ATH';
       this.toast.success(
         `Cotización actualizada: ${asset.ticker}`,
-        `Precio: ${res.price} € | ATH: ${res.ath} €`,
+        `Precio: ${res.price} ${unit} | ${athLabel}: ${athDisplay} ${unit}`,
       );
     } else {
       this.toast.error(

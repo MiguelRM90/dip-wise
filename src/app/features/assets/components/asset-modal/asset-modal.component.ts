@@ -8,6 +8,9 @@ import {
   QuoteService,
   StorageService,
   YahooSearchQuote,
+  formatCurrencySymbol,
+  isNonEurCurrency,
+  resolveAthPrice,
 } from '../../../../core';
 import { DecimalInputDirective } from '../../../../shared';
 
@@ -39,6 +42,9 @@ export class AssetModalComponent {
   formBaseWeight = 50;
   formCurrentPrice = 100;
   formAthPrice = 100;
+  formCurrency: string | undefined = undefined;
+
+  private priceOwnerTicker = '';
 
   constructor() {
     effect(() => {
@@ -58,10 +64,32 @@ export class AssetModalComponent {
         this.formBaseWeight = asset.baseWeightPercentage;
         this.formCurrentPrice = asset.currentPrice;
         this.formAthPrice = asset.athPrice;
+        this.formCurrency = asset.currency;
+        this.priceOwnerTicker = asset.ticker.trim().toUpperCase();
       } else {
         this.resetForm();
       }
     });
+  }
+
+  currencySymbol(): string {
+    return formatCurrencySymbol(this.formCurrency);
+  }
+
+  currencyCodeLabel(): string {
+    return this.formCurrency ?? 'EUR';
+  }
+
+  isNonEur(): boolean {
+    return isNonEurCurrency(this.formCurrency);
+  }
+
+  onTickerInputChange(value: string): void {
+    this.formTicker = value;
+    const normalizedNext = value.trim().toUpperCase();
+    if (this.priceOwnerTicker && normalizedNext !== this.priceOwnerTicker) {
+      this.resetMarketValues();
+    }
   }
 
   getCategoryProjectedWeight(): number {
@@ -82,8 +110,7 @@ export class AssetModalComponent {
     this.formName = '';
     this.formCategory = 'equity';
     this.formBaseWeight = 25;
-    this.formCurrentPrice = 0;
-    this.formAthPrice = 0;
+    this.resetMarketValues();
     this.alternativeQuotes.set([]);
   }
 
@@ -111,7 +138,11 @@ export class AssetModalComponent {
         return;
       }
 
-      this.formTicker = resolved.symbol.toUpperCase();
+      const nextTicker = resolved.symbol.toUpperCase();
+      if (this.priceOwnerTicker && nextTicker !== this.priceOwnerTicker) {
+        this.resetMarketValues();
+      }
+      this.formTicker = nextTicker;
       this.alternativeQuotes.set(resolved.quotes || []);
 
       if (resolved.name && !this.formName.trim()) {
@@ -156,41 +187,61 @@ export class AssetModalComponent {
   }
 
   async selectAlternativeQuote(quote: YahooSearchQuote): Promise<void> {
-    this.formTicker = quote.symbol.toUpperCase();
+    const nextTicker = quote.symbol.toUpperCase();
+    if (this.priceOwnerTicker && nextTicker !== this.priceOwnerTicker) {
+      this.resetMarketValues();
+    }
+    this.formTicker = nextTicker;
     if ((quote.longname || quote.shortname) && !this.formName.trim()) {
       this.formName = quote.longname || quote.shortname || '';
     }
     this.isFetchingQuote.set(true);
     try {
-      await this.fetchQuoteOnly(quote.symbol);
+      await this.fetchQuoteOnly(nextTicker);
     } finally {
       this.isFetchingQuote.set(false);
     }
   }
 
+  private resetMarketValues(): void {
+    this.formCurrentPrice = 0;
+    this.formAthPrice = 0;
+    this.formCurrency = undefined;
+    this.priceOwnerTicker = '';
+  }
+
   private async fetchQuoteOnly(ticker: string): Promise<void> {
-    const tempAsset: Asset = {
-      id: 'temp',
-      isin: this.formIsin,
-      ticker: ticker,
-      name: this.formName,
-      category: this.formCategory,
-      baseWeightPercentage: this.formBaseWeight,
-      currentPrice: this.formCurrentPrice,
-      athPrice: this.formAthPrice,
-    };
+    const normalizedTicker = ticker.trim().toUpperCase();
+    const tickerChanged = this.priceOwnerTicker !== normalizedTicker;
 
-    const res = await this.quoteService.updateSingleAssetQuote(tempAsset);
+    const res = await this.quoteService.fetchQuote(
+      normalizedTicker,
+      this.formIsin.trim().toUpperCase(),
+    );
 
-    if (res.success && res.price) {
+    if (res.success && res.price !== undefined) {
       this.formCurrentPrice = res.price;
-      this.formAthPrice = res.ath || res.price;
+      this.formAthPrice = resolveAthPrice({
+        previousAth: tickerChanged ? 0 : Number(this.formAthPrice) || 0,
+        fetchedPrice: res.price,
+        fetchedAth: res.ath,
+        athSource: res.athSource,
+      });
+      this.formCurrency = res.currency ?? (tickerChanged ? undefined : this.formCurrency);
+      this.priceOwnerTicker = normalizedTicker;
+
       if (res.name && !this.formName.trim()) {
         this.formName = res.name;
       }
+
+      const unit = formatCurrencySymbol(this.formCurrency);
+      const athDetail =
+        res.athSource === 'none'
+          ? `ATH manual conservado: ${this.formAthPrice} ${unit}`
+          : `Máx: ${this.formAthPrice} ${unit}`;
       this.toast.success(
         'Datos de mercado obtenidos',
-        `${res.ticker}: ${res.price} € (Máx: ${this.formAthPrice} €)`,
+        `${res.ticker}: ${res.price} ${unit} (${athDetail})`,
       );
     } else {
       this.toast.error('Consulta no exitosa', res.error || 'Verifica el ticker o la conexión.');
@@ -225,13 +276,14 @@ export class AssetModalComponent {
 
     const assetToSave: Asset = {
       id: assetId,
-      isin: this.formIsin.trim().toUpperCase(),
+      isin: normalizedIsin,
       ticker: this.formTicker.trim().toUpperCase(),
       name: this.formName.trim(),
       category: this.formCategory,
       baseWeightPercentage: Number(this.formBaseWeight) || 0,
       currentPrice: Number(this.formCurrentPrice) || 0,
       athPrice: Number(this.formAthPrice) || Number(this.formCurrentPrice) || 0,
+      currency: this.formCurrency,
       status: 'idle',
       statusMessage: 'Ready',
     };

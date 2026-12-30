@@ -12,6 +12,7 @@ export interface Asset {
   dynamicMultiplier?: number;
   currentPrice: number;
   athPrice: number;
+  currency?: string;
   lastUpdated?: string;
   status?: QuoteStatus;
   statusMessage?: string;
@@ -25,4 +26,5 @@ export interface AssetFormData {
   baseWeightPercentage: number;
   currentPrice: number;
   athPrice: number;
+  currency?: string;
 }
