@@ -241,10 +241,8 @@
           </div>
           <div class="relative">
             <input
-              type="number"
-              min="0"
-              max="100"
-              step="0.5"
+              type="text"
+              appDecimalInput
               required
               [(ngModel)]="formBaseWeight"
               name="formBaseWeight"
@@ -278,9 +276,8 @@
             </label>
             <div class="relative">
               <input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                appDecimalInput
                 required
                 [(ngModel)]="formCurrentPrice"
                 name="formCurrentPrice"
@@ -297,9 +294,8 @@
             </label>
             <div class="relative">
               <input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                appDecimalInput
                 required
                 [(ngModel)]="formAthPrice"
                 name="formAthPrice"

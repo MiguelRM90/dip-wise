@@ -3,11 +3,12 @@ import { Component, inject, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PwaToastService } from 'pwa-ui-core/services';
 import { Asset, DcaEngineService, QuoteService, StorageService } from '../../../../core';
+import { DecimalInputDirective } from '../../../../shared';
 
 @Component({
   selector: 'app-allocation-table',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DecimalInputDirective],
   templateUrl: './allocation-table.component.html',
   styleUrl: './allocation-table.component.css',
 })

@@ -9,11 +9,12 @@ import {
   StorageService,
   YahooSearchQuote,
 } from '../../../../core';
+import { DecimalInputDirective } from '../../../../shared';
 
 @Component({
   selector: 'app-asset-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DecimalInputDirective],
   templateUrl: './asset-modal.component.html',
 })
 export class AssetModalComponent {
