@@ -82,14 +82,14 @@ def generate_svg(filename):
         f.write(svg_content)
     print(f"Generated {filename}")
 
-def draw_cairo_icon(ctx, width, height):
+def draw_cairo_icon(ctx, width, height, maskable=False):
     ctx.save()
     ctx.scale(width, height)
-    
+
     pad = 0.03
     r = 0.22
     x0, y0, x1, y1 = pad, pad, 1.0 - pad, 1.0 - pad
-    
+
     # Define squircle path
     def squircle_path():
         ctx.new_sub_path()
@@ -99,9 +99,10 @@ def draw_cairo_icon(ctx, width, height):
         ctx.arc(x0 + r, y0 + r, r, math.pi, 3*math.pi/2)
         ctx.close_path()
 
-    # Clip everything inside squircle
-    squircle_path()
-    ctx.clip()
+    if not maskable:
+        # Clip everything inside squircle
+        squircle_path()
+        ctx.clip()
 
     # Background gradient
     bg_pat = cairo.LinearGradient(0.2, 0.1, 0.8, 0.9)
@@ -109,7 +110,7 @@ def draw_cairo_icon(ctx, width, height):
     bg_pat.add_color_stop_rgb(1.0, 2/255.0, 6/255.0, 23/255.0)    # #020617
     ctx.set_source(bg_pat)
     ctx.paint()
-    
+
     # Glow inside upper-right
     glow_pat = cairo.RadialGradient(0.68, 0.32, 0.05, 0.68, 0.32, 0.55)
     glow_pat.add_color_stop_rgba(0.0, 2/255.0, 132/255.0, 199/255.0, 0.3)
@@ -117,6 +118,11 @@ def draw_cairo_icon(ctx, width, height):
     glow_pat.add_color_stop_rgba(1.0, 0.0, 0.0, 0.0, 0.0)
     ctx.set_source(glow_pat)
     ctx.paint()
+
+    if maskable:
+        ctx.translate(0.5, 0.5)
+        ctx.scale(0.80, 0.80)
+        ctx.translate(-0.5, -0.5)
 
     # ATH horizontal dashed line
     ath_y = 0.45
@@ -230,40 +236,64 @@ def draw_cairo_icon(ctx, width, height):
     ctx.set_source_rgb(110/255.0, 231/255.0, 183/255.0)
     ctx.fill()
 
-    # Reset clip to draw crisp outer squircle border
-    ctx.reset_clip()
-    squircle_path()
-    ctx.set_line_width(0.018)
-    ctx.set_source_rgba(56/255.0, 189/255.0, 248/255.0, 0.3)
-    ctx.stroke()
+    if not maskable:
+        # Reset clip to draw crisp outer squircle border
+        ctx.reset_clip()
+        squircle_path()
+        ctx.set_line_width(0.018)
+        ctx.set_source_rgba(56/255.0, 189/255.0, 248/255.0, 0.3)
+        ctx.stroke()
 
     ctx.restore()
+
+
+def render_surface_to_pil(size, maskable=False):
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+    ctx = cairo.Context(surface)
+    draw_cairo_icon(ctx, size, size, maskable=maskable)
+    buf = surface.get_data()
+    img = Image.frombuffer("RGBA", (size, size), bytes(buf), "raw", "BGRA", 0, 1)
+    if not maskable:
+        px = img.load()
+        for y in range(size):
+            for x in range(size):
+                r, g, b, a = px[x, y]
+                if 0 < a < 255:
+                    scale = 255.0 / a
+                    px[x, y] = (
+                        min(255, int(r * scale + 0.5)),
+                        min(255, int(g * scale + 0.5)),
+                        min(255, int(b * scale + 0.5)),
+                        a,
+                    )
+    return img
+
 
 # 1. Generate SVG
 generate_svg("public/favicon.svg")
 
-# 2. Render master 512x512 PNG
-surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 512, 512)
-ctx = cairo.Context(surface)
-draw_cairo_icon(ctx, 512, 512)
-master_png_path = "public/icons/icon-512x512.png"
-surface.write_to_png(master_png_path)
-print("Saved 512x512 PNG.")
-
-# 3. Generate all PWA icon sizes and multi-res favicon.ico using PIL Lanczos downsampling
-master_img = Image.open(master_png_path)
+# 2. Render master 1024x1024 PNGs (any + maskable)
+any_master = render_surface_to_pil(1024, maskable=False)
+any_master.resize((512, 512), Image.Resampling.LANCZOS).save("public/icons/icon-512x512.png")
+print("Saved icon-512x512.png")
 
 sizes = [72, 96, 128, 144, 152, 192, 384]
 for s in sizes:
-    resized = master_img.resize((s, s), Image.Resampling.LANCZOS)
+    resized = any_master.resize((s, s), Image.Resampling.LANCZOS)
     resized.save(f"public/icons/icon-{s}x{s}.png")
     print(f"Saved icon-{s}x{s}.png")
 
-# Apple Touch Icon (180x180)
-apple_icon = master_img.resize((180, 180), Image.Resampling.LANCZOS)
+# Maskable full-bleed icons (safe zone)
+mask_master = render_surface_to_pil(1024, maskable=True)
+for s in (192, 512):
+    mask_master.resize((s, s), Image.Resampling.LANCZOS).save(f"public/icons/icon-maskable-{s}x{s}.png")
+    print(f"Saved icon-maskable-{s}x{s}.png")
+
+# Apple Touch Icon (180x180 full-bleed opaque)
+apple_icon = mask_master.resize((180, 180), Image.Resampling.LANCZOS).convert("RGB")
 apple_icon.save("public/apple-touch-icon.png")
 print("Saved apple-touch-icon.png")
 
 # Multi-resolution favicon.ico (16x16, 32x32, 48x48)
-master_img.save("public/favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48)])
+any_master.save("public/favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48)])
 print("Saved multi-resolution favicon.ico")
