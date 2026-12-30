@@ -62,62 +62,62 @@ export class AllocationTableComponent {
   getTramoBadgeClasses(drawdown: number): Record<string, boolean> {
     if (drawdown <= 2.0) {
       return {
-        'bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-300 border border-cyan-300/40': true,
+        'bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-300 border border-cyan-300/40 dark:border-cyan-700/60': true,
       };
     }
     if (drawdown <= 5.0) {
       return {
-        'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300/40': true,
+        'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-600/60': true,
       };
     }
     if (drawdown <= 10.0) {
       return {
-        'bg-teal-100 dark:bg-teal-950/80 text-teal-800 dark:text-teal-300 border border-teal-300/40': true,
+        'bg-teal-100 dark:bg-teal-950/80 text-teal-800 dark:text-teal-300 border border-teal-300/40 dark:border-teal-700/60': true,
       };
     }
     if (drawdown <= 15.0) {
       return {
-        'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300/40': true,
+        'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60': true,
       };
     }
     if (drawdown <= 20.0) {
       return {
-        'bg-orange-100 dark:bg-orange-950/80 text-orange-800 dark:text-orange-300 border border-orange-300/40': true,
+        'bg-orange-100 dark:bg-orange-950/80 text-orange-800 dark:text-orange-300 border border-orange-300/40 dark:border-orange-700/60': true,
       };
     }
     return {
-      'bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-300/40': true,
+      'bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-300/40 dark:border-purple-700/60': true,
     };
   }
 
   getDrawdownClasses(drawdown: number): Record<string, boolean> {
     if (drawdown <= 2.0) {
       return {
-        'bg-cyan-100 dark:bg-cyan-950/70 text-cyan-800 dark:text-cyan-300 border border-cyan-300/40': true,
+        'bg-cyan-100 dark:bg-cyan-950/70 text-cyan-800 dark:text-cyan-300 border border-cyan-300/40 dark:border-cyan-700/60': true,
       };
     }
     if (drawdown <= 5.0) {
       return {
-        'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/40': true,
+        'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-600/60': true,
       };
     }
     if (drawdown <= 10.0) {
       return {
-        'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-300/40': true,
+        'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-300/40 dark:border-teal-700/60': true,
       };
     }
     if (drawdown <= 20.0) {
       return {
-        'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40': true,
+        'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60': true,
       };
     }
     if (drawdown <= 30.0) {
       return {
-        'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300 border border-orange-300/40': true,
+        'bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300 border border-orange-300/40 dark:border-orange-700/60': true,
       };
     }
     return {
-      'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-300/40': true,
+      'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-300/40 dark:border-rose-700/60': true,
     };
   }
 }

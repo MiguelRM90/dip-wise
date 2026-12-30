@@ -26,7 +26,7 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
   border-radius: var(--pwa-radius-sm, 8px);
-  border: 1px solid var(--pwa-border-strong, #cbd5e1);
+  border: 1px solid var(--pwa-border-strong, #94a3b8);
   background-color: var(--pwa-bg-input, #f1f5f9);
   color: var(--pwa-text-primary, #0f172a);
   outline: none;
@@ -58,7 +58,7 @@
   font-family: var(--pwa-font-mono, monospace);
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--pwa-text-muted, #94a3b8);
+  color: var(--pwa-text-muted, #59677a);
   pointer-events: none;
   user-select: none;
 }
@@ -68,7 +68,7 @@
 :host-context([data-theme="dark"]) .inline-price-input {
   background-color: #1e293b;
   color: #f8fafc;
-  border-color: #334155;
+  border-color: #475569;
 }
 
 :host-context(.dark) .inline-price-input:hover,
@@ -86,7 +86,7 @@
 
 :host-context(.dark) .inline-price-suffix,
 :host-context([data-theme="dark"]) .inline-price-suffix {
-  color: #64748b;
+  color: #94a3b8;
 }
 
 /* ==========================================================================

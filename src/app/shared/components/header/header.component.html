@@ -13,7 +13,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1
-              class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-sky-600 to-emerald-500 bg-clip-text text-transparent truncate"
+              class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r bg-clip-text text-transparent truncate"
             >
               DipWise
             </h1>
@@ -29,7 +29,7 @@
               DCA Táctico ATH
             </span>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">
+          <p class="text-xs text-slate-600 dark:text-slate-400 hidden sm:block truncate">
             Value Averaging & Asignación Óptima por ISIN
           </p>
         </div>
@@ -57,7 +57,7 @@
         @if (pwaService.canInstall()) {
           <button
             (click)="installPwa()"
-            class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition-all shrink-0"
+            class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-700 hover:bg-sky-800 text-white shadow-sm transition-all shrink-0"
             title="Instalar en tu dispositivo"
             aria-label="Instalar App"
           >
@@ -82,7 +82,7 @@
           aria-label="Actualizar Precios"
         >
           <svg
-            class="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400"
+            class="w-4 h-4 shrink-0 text-sky-700 dark:text-sky-400"
             [ngClass]="{ 'animate-spin': quoteService.isUpdating() }"
             fill="none"
             viewBox="0 0 24 24"
@@ -103,7 +103,7 @@
         <!-- Add Asset Button -->
         <button
           (click)="openAddAsset.emit()"
-          class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors shrink-0"
+          class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition-colors shrink-0"
           title="Añadir Activo"
           aria-label="Añadir Activo"
         >
@@ -121,7 +121,7 @@
         <!-- Settings Button -->
         <button
           (click)="openSettings.emit()"
-          class="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 transition-colors shrink-0"
+          class="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 transition-colors shrink-0"
           title="Configuración de Cartera y API"
           aria-label="Configuración"
         >
@@ -144,7 +144,7 @@
         <!-- Theme Toggle -->
         <button
           (click)="themeService.toggleTheme()"
-          class="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 transition-colors shrink-0"
+          class="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 transition-colors shrink-0"
           title="Alternar Modo Oscuro/Claro"
           aria-label="Alternar Modo Oscuro o Claro"
         >

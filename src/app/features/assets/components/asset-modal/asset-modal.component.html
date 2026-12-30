@@ -3,14 +3,14 @@
     class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm transition-opacity"
   >
     <div
-      class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transform transition-all"
+      class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transition-all"
     >
       <!-- Modal Header -->
       <div
         class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between"
       >
         <div class="flex items-center gap-2.5">
-          <span class="p-2 rounded-xl bg-sky-100 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400">
+          <span class="p-2 rounded-xl bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-400">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 stroke-linecap="round"
@@ -32,7 +32,7 @@
 
         <button
           (click)="handleClose()"
-          class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1"
+          class="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors p-1"
         >
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
@@ -51,7 +51,7 @@
           <!-- ISIN -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Código ISIN <span class="text-rose-500">*</span>
+              Código ISIN <span class="text-rose-600 dark:text-rose-400">*</span>
             </label>
             <div class="flex gap-2">
               <input
@@ -67,7 +67,7 @@
                 type="button"
                 (click)="fetchByIsin()"
                 [disabled]="isFetchingQuote()"
-                class="shrink-0 px-2.5 py-1 text-xs font-semibold rounded-xl bg-sky-600 hover:bg-sky-500 text-white transition-colors disabled:opacity-50 flex items-center gap-1 shadow-sm"
+                class="shrink-0 px-2.5 py-1 text-xs font-semibold rounded-xl bg-sky-700 hover:bg-sky-800 text-white transition-colors disabled:opacity-50 flex items-center gap-1 shadow-sm"
                 title="Buscar Ticker, Nombre y Precios automáticamente por ISIN"
               >
                 @if (isFetchingQuote()) {
@@ -92,7 +92,7 @@
           <!-- Ticker -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Ticker de Mercado <span class="text-rose-500">*</span>
+              Ticker de Mercado <span class="text-rose-600 dark:text-rose-400">*</span>
             </label>
             <div class="flex gap-2">
               <input
@@ -152,7 +152,7 @@
                   class="px-2 py-0.5 rounded-lg text-xs font-mono font-medium transition-colors"
                   [ngClass]="
                     formTicker === q.symbol
-                      ? 'bg-sky-600 text-white font-bold shadow-sm'
+                      ? 'bg-sky-700 text-white font-bold shadow-sm'
                       : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:border-sky-500'
                   "
                 >
@@ -169,7 +169,7 @@
         <!-- Asset Name -->
         <div>
           <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Nombre del Activo <span class="text-rose-500">*</span>
+            Nombre del Activo <span class="text-rose-600 dark:text-rose-400">*</span>
           </label>
           <input
             type="text"
@@ -225,8 +225,8 @@
               class="text-[10px] font-bold px-2 py-0.5 rounded-full transition-colors"
               [ngClass]="
                 Math.abs(getCategoryProjectedWeight() - 100) < 0.01
-                  ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300/40'
-                  : 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300/40'
+                  ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40 dark:border-emerald-700/60'
+                  : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
               "
             >
               {{
@@ -250,10 +250,10 @@
               name="formBaseWeight"
               class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
             />
-            <span class="absolute right-3 top-2 text-xs text-slate-400">%</span>
+            <span class="absolute right-3 top-2 text-xs text-slate-600 dark:text-slate-400">%</span>
           </div>
           @if (Math.abs(getCategoryProjectedWeight() - 100) > 0.01) {
-            <p class="text-[11px] text-amber-600 dark:text-amber-400 mt-1.5 flex items-center gap-1 font-medium">
+            <p class="text-[11px] text-amber-700 dark:text-amber-400 mt-1.5 flex items-center gap-1 font-medium">
               <span>⚠️</span>
               <span>
                 La suma en {{ formCategory === 'equity' ? 'Renta Variable' : 'Oro / Refugio' }} quedará en
@@ -261,7 +261,7 @@
               </span>
             </p>
           } @else {
-            <p class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1.5 flex items-center gap-1 font-medium">
+            <p class="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1.5 flex items-center gap-1 font-medium">
               <span>✓</span>
               <span>
                 La suma de ponderaciones en {{ formCategory === 'equity' ? 'Renta Variable' : 'Oro / Refugio' }} es del 100% exacto.
@@ -274,7 +274,7 @@
           <!-- Current Price -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Precio Actual (€) <span class="text-rose-500">*</span>
+              Precio Actual (€) <span class="text-rose-600 dark:text-rose-400">*</span>
             </label>
             <div class="relative">
               <input
@@ -286,14 +286,14 @@
                 name="formCurrentPrice"
                 class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
               />
-              <span class="absolute right-3 top-2 text-xs text-slate-400">€</span>
+              <span class="absolute right-3 top-2 text-xs text-slate-600 dark:text-slate-400">€</span>
             </div>
           </div>
 
           <!-- ATH -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Máximo Histórico ATH (€) <span class="text-rose-500">*</span>
+              Máximo Histórico ATH (€) <span class="text-rose-600 dark:text-rose-400">*</span>
             </label>
             <div class="relative">
               <input
@@ -305,7 +305,7 @@
                 name="formAthPrice"
                 class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
               />
-              <span class="absolute right-3 top-2 text-xs text-slate-400">€</span>
+              <span class="absolute right-3 top-2 text-xs text-slate-600 dark:text-slate-400">€</span>
             </div>
           </div>
         </div>
@@ -324,7 +324,7 @@
 
           <button
             type="submit"
-            class="px-5 py-2 text-xs font-bold rounded-xl bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition-colors"
+            class="px-5 py-2 text-xs font-bold rounded-xl bg-sky-700 hover:bg-sky-800 text-white shadow-sm transition-colors"
           >
             {{ editingAsset() ? 'Guardar Cambios' : 'Añadir a Cartera' }}
           </button>

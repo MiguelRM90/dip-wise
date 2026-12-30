@@ -26,7 +26,7 @@
     <div class="flex items-center gap-2">
       <button
         (click)="openAddAsset.emit()"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition-colors"
       >
         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
@@ -73,7 +73,7 @@
     <table class="w-full text-left border-collapse text-xs">
       <thead>
         <tr
-          class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]"
+          class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/40 text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider text-[11px]"
         >
           <th scope="col" class="py-3 px-4 sticky-col sticky-col-header">Activo / ISIN</th>
           <th scope="col" class="py-3 px-3">Categoría</th>
@@ -115,11 +115,11 @@
                   ></span>
                 }
               </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">
+              <div class="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate">
                 {{ row.asset.isin }}
               </div>
               <div
-                class="text-[10px] text-slate-400 dark:text-slate-500 truncate max-w-[140px] sm:max-w-[165px]"
+                class="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px] sm:max-w-[165px]"
                 [title]="row.asset.name"
               >
                 {{ row.asset.name }}
@@ -226,13 +226,16 @@
             <td class="py-3 px-3 whitespace-nowrap text-right font-mono font-medium">
               @if (row.asset.category === 'equity') {
                 <span
-                  [class.text-emerald-600]="row.extraAllocation > 0"
-                  [class.dark:text-emerald-400]="row.extraAllocation > 0"
+                  [ngClass]="
+                    row.extraAllocation > 0
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-slate-600 dark:text-slate-400'
+                  "
                 >
                   +{{ row.extraAllocation | currency: 'EUR' : 'symbol' : '1.2-2' }}
                 </span>
               } @else {
-                <span class="text-slate-400 dark:text-slate-600">—</span>
+                <span class="text-slate-500 dark:text-slate-400">—</span>
               }
             </td>
 
@@ -258,7 +261,7 @@
                 <!-- Refresh single -->
                 <button
                   (click)="refreshAsset(row.asset)"
-                  class="p-1 rounded-md text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  class="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-sky-700 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   title="Refrescar cotización individual"
                 >
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -274,7 +277,7 @@
                 <!-- Edit asset -->
                 <button
                   (click)="editAsset.emit(row.asset)"
-                  class="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  class="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   title="Editar datos del activo"
                 >
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -290,7 +293,7 @@
                 <!-- Delete asset -->
                 <button
                   (click)="deleteAsset(row.asset)"
-                  class="p-1 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  class="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   title="Eliminar activo"
                 >
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -307,7 +310,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="11" class="py-12 text-center text-slate-400 dark:text-slate-500">
+            <td colspan="11" class="py-12 text-center text-slate-500 dark:text-slate-400">
               <div class="flex flex-col items-center justify-center gap-2">
                 <span class="text-3xl">📭</span>
                 <span class="text-sm font-semibold">No hay activos registrados en tu cartera</span>
@@ -325,13 +328,13 @@
         >
           <tr>
             <td class="py-3 px-4 sticky-col sticky-col-footer">
-              <span class="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold">
+              <span class="text-[11px] text-slate-600 dark:text-slate-300 uppercase tracking-wider font-bold">
                 Totales Cartera
               </span>
             </td>
             <td colspan="5" class="py-3 px-4">
               <div class="flex flex-wrap items-center gap-2 sm:gap-4">
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold hidden sm:inline">
+                <span class="text-[11px] text-slate-600 dark:text-slate-300 uppercase tracking-wider font-bold hidden sm:inline">
                   Ponderaciones:
                 </span>
                 <!-- Equities Weight Badge -->
@@ -339,8 +342,8 @@
                   class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
                   [ngClass]="
                     s.isEquityWeightValid
-                      ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300/40'
-                      : 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-300/40'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40 dark:border-emerald-700/60'
+                      : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
                   "
                   [title]="
                     s.isEquityWeightValid
@@ -358,8 +361,8 @@
                     class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
                     [ngClass]="
                       s.isSafeHavenWeightValid
-                        ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300/40'
-                        : 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-300/40'
+                        ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40 dark:border-emerald-700/60'
+                        : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
                     "
                     [title]="
                       s.isSafeHavenWeightValid
@@ -373,8 +376,8 @@
                 }
               </div>
             </td>
-            <td class="py-3 px-3 text-center text-slate-400 dark:text-slate-500">—</td>
-            <td class="py-3 px-3 text-right text-slate-400 dark:text-slate-500">—</td>
+            <td class="py-3 px-3 text-center text-slate-500 dark:text-slate-400">—</td>
+            <td class="py-3 px-3 text-right text-slate-500 dark:text-slate-400">—</td>
             <td class="py-3 px-4 text-right">
               <span class="font-extrabold text-sm text-sky-900 dark:text-sky-200">
                 {{ s.allocatedBudget | currency: 'EUR' : 'symbol' : '1.2-2' }}

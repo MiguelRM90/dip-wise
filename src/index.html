@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <meta name="description" content="Tactical DCA and Value Averaging periodic investment calculator based on discounts from All-Time Highs (ATH)" />
     <meta name="theme-color" content="#0284c7" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="DipWise" />
@@ -16,12 +17,14 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <script>
       (function() {
-        const theme = localStorage.getItem('dipwise_theme');
-        if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
+        const stored = localStorage.getItem('pwa_ui_theme') || localStorage.getItem('dipwise_theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = stored === 'dark' || ((!stored || stored === 'system') && prefersDark);
+        const root = document.documentElement;
+        root.classList.toggle('dark', isDark);
+        root.classList.toggle('light', !isDark);
+        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        root.style.colorScheme = isDark ? 'dark' : 'light';
       })();
     </script>
   </head>
