@@ -1,3 +1,4 @@
+import { UI_MESSAGES } from '../constants/ui-messages';
 import { Asset, AssetCategory, QuoteStatus } from '../models/asset.model';
 import {
   DEFAULT_PORTFOLIO_SETTINGS,
@@ -43,7 +44,7 @@ export function getUtf8ByteLength(value: string): number {
   return new TextEncoder().encode(value).byteLength;
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -61,7 +62,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'strategy',
-      message: 'La configuración no tiene un formato válido.',
+      message: UI_MESSAGES.validation.invalidSettingsFormat,
     };
   }
 
@@ -70,7 +71,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'strategy',
-      message: 'El presupuesto periódico debe ser mayor que 0 € y no superar 100.000.000 €.',
+      message: UI_MESSAGES.validation.invalidBudget,
     };
   }
 
@@ -84,8 +85,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'strategy',
-      message:
-        'Los porcentajes de Renta Variable y Activo Refugio deben estar entre 0% y 100% y sumar 100%.',
+      message: UI_MESSAGES.validation.invalidCategorySplit,
     };
   }
 
@@ -99,8 +99,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'strategy',
-      message:
-        'La subdivisión Fija y Dinámica de Renta Variable debe estar entre 0% y 100% y sumar 100%.',
+      message: UI_MESSAGES.validation.invalidEquitySplit,
     };
   }
 
@@ -109,7 +108,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'strategy',
-      message: 'El modo de redondeo seleccionado no es válido.',
+      message: UI_MESSAGES.validation.invalidRoundingMode,
     };
   }
 
@@ -125,7 +124,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'api',
-      message: 'La configuración de API no tiene un formato válido.',
+      message: UI_MESSAGES.validation.invalidApiSettingsFormat,
     };
   }
 
@@ -134,7 +133,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'api',
-      message: 'El proveedor de cotizaciones seleccionado no es válido.',
+      message: UI_MESSAGES.validation.invalidProvider,
     };
   }
 
@@ -146,7 +145,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'api',
-      message: 'La clave de API no es válida o supera la longitud máxima permitida.',
+      message: UI_MESSAGES.validation.invalidApiKey,
     };
   }
   const apiKey = rawApiKey.trim();
@@ -159,7 +158,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'api',
-      message: 'La URL del proxy CORS no es válida.',
+      message: UI_MESSAGES.validation.invalidCorsProxyUrl,
     };
   }
   const corsProxyUrl = rawCorsProxyUrl.trim();
@@ -167,7 +166,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'api',
-      message: 'La URL del proxy CORS debe ser válida y usar https://.',
+      message: UI_MESSAGES.validation.corsProxyMustBeHttps,
     };
   }
 
@@ -179,7 +178,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'api',
-      message: 'La plantilla de Proxy Propio no es válida.',
+      message: UI_MESSAGES.validation.invalidCustomProxyTemplate,
     };
   }
   const customProxyUrlTemplate = rawCustomTemplate.trim();
@@ -192,7 +191,7 @@ export function validatePortfolioSettingsDraft(
       return {
         valid: false,
         tab: 'api',
-        message: 'La plantilla de Proxy Propio es obligatoria y debe ser una URL https:// válida.',
+        message: UI_MESSAGES.validation.customProxyRequiredHttps,
       };
     }
   } else if (
@@ -202,7 +201,7 @@ export function validatePortfolioSettingsDraft(
     return {
       valid: false,
       tab: 'api',
-      message: 'La plantilla de Proxy Propio debe ser una URL https:// válida.',
+      message: UI_MESSAGES.validation.customProxyMustBeHttps,
     };
   }
 
@@ -296,14 +295,6 @@ export function parseAssetRecord(raw: unknown): Asset | null {
     currentPrice,
     athPrice,
   };
-
-  const rawDynamicMultiplier = raw['dynamicMultiplier'];
-  if (rawDynamicMultiplier !== undefined) {
-    if (!isFiniteNumberInRange(rawDynamicMultiplier, 0, 100)) {
-      return null;
-    }
-    asset.dynamicMultiplier = rawDynamicMultiplier;
-  }
 
   const rawCurrency = raw['currency'];
   if (rawCurrency !== undefined && rawCurrency !== null && rawCurrency !== '') {
@@ -416,14 +407,14 @@ export function parseBackupJson(
   if (typeof rawJson !== 'string' || !rawJson.trim()) {
     return {
       valid: false,
-      message: 'El archivo no contiene un JSON válido.',
+      message: UI_MESSAGES.backup.invalidJson,
     };
   }
 
   if (getUtf8ByteLength(rawJson) > MAX_BACKUP_BYTES) {
     return {
       valid: false,
-      message: 'El archivo supera el tamaño máximo permitido (512 KB).',
+      message: UI_MESSAGES.backup.maxSizeExceeded,
     };
   }
 
@@ -433,14 +424,14 @@ export function parseBackupJson(
   } catch {
     return {
       valid: false,
-      message: 'El archivo no contiene un JSON válido.',
+      message: UI_MESSAGES.backup.invalidJson,
     };
   }
 
   if (!isPlainObject(parsed)) {
     return {
       valid: false,
-      message: 'Formato de copia inválido: se esperaba un objeto JSON.',
+      message: UI_MESSAGES.backup.expectedObject,
     };
   }
 
@@ -448,14 +439,14 @@ export function parseBackupJson(
   if (typeof version !== 'number' || !Number.isInteger(version)) {
     return {
       valid: false,
-      message: 'Formato de copia inválido: falta la versión del esquema.',
+      message: UI_MESSAGES.backup.missingVersion,
     };
   }
 
   if (version !== CURRENT_BACKUP_VERSION) {
     return {
       valid: false,
-      message: `Versión de copia no soportada (v${version}). Versión esperada: ${CURRENT_BACKUP_VERSION}.`,
+      message: UI_MESSAGES.backup.unsupportedVersion(version, CURRENT_BACKUP_VERSION),
     };
   }
 
@@ -465,7 +456,7 @@ export function parseBackupJson(
     if (typeof rawExportedAt !== 'string' || rawExportedAt.length > 64) {
       return {
         valid: false,
-        message: 'Formato de copia inválido: la fecha de exportación no es válida.',
+        message: UI_MESSAGES.backup.invalidExportedAt,
       };
     }
     exportedAt = rawExportedAt;
@@ -475,14 +466,14 @@ export function parseBackupJson(
   if (!Array.isArray(rawAssets)) {
     return {
       valid: false,
-      message: 'Estructura de copia inválida: falta la lista de activos.',
+      message: UI_MESSAGES.backup.missingAssetsList,
     };
   }
 
   if (rawAssets.length > MAX_ASSETS_COUNT) {
     return {
       valid: false,
-      message: `La copia supera el número máximo de activos permitido (${MAX_ASSETS_COUNT}).`,
+      message: UI_MESSAGES.backup.tooManyAssets(MAX_ASSETS_COUNT),
     };
   }
 
@@ -493,13 +484,13 @@ export function parseBackupJson(
     if (!asset) {
       return {
         valid: false,
-        message: `El activo #${i + 1} de la copia tiene un formato o valores inválidos.`,
+        message: UI_MESSAGES.backup.invalidAssetAt(i + 1),
       };
     }
     if (seenIds.has(asset.id)) {
       return {
         valid: false,
-        message: `La copia contiene un identificador de activo duplicado (${asset.id}).`,
+        message: UI_MESSAGES.backup.duplicateAssetId(asset.id),
       };
     }
     seenIds.add(asset.id);
@@ -510,7 +501,7 @@ export function parseBackupJson(
   if (!isPlainObject(rawSettings)) {
     return {
       valid: false,
-      message: 'Estructura de copia inválida: falta la configuración.',
+      message: UI_MESSAGES.backup.missingSettings,
     };
   }
 

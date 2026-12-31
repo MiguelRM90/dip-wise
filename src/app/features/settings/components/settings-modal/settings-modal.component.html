@@ -105,7 +105,8 @@
                   type="text"
                   appDecimalInput
                   name="totalBudget"
-                  [(ngModel)]="settings.totalBudget"
+                  [ngModel]="settings().totalBudget"
+                  (ngModelChange)="onTotalBudgetChange($event)"
                   class="w-full px-3 py-2 text-sm font-bold rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
                 />
                 <span class="absolute right-3 top-2.5 text-xs text-slate-600 dark:text-slate-400">EUR</span>
@@ -134,7 +135,7 @@
                     type="text"
                     appDecimalInput
                     name="equityPercentage"
-                    [(ngModel)]="settings.equityPercentage"
+                    [ngModel]="settings().equityPercentage"
                     (ngModelChange)="onEquityPercentageChange($event)"
                     class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                   />
@@ -148,7 +149,7 @@
                     type="text"
                     appDecimalInput
                     name="safeHavenPercentage"
-                    [(ngModel)]="settings.safeHavenPercentage"
+                    [ngModel]="settings().safeHavenPercentage"
                     (ngModelChange)="onSafeHavenPercentageChange($event)"
                     class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                   />
@@ -165,8 +166,8 @@
               >
                 <span>Subdivisión de la Renta Variable</span>
                 <span class="text-indigo-600 dark:text-indigo-400 font-semibold"
-                  >{{ settings.equityFixedBaseRatio }}% Fija +
-                  {{ settings.equityDynamicRatio }}% ATH</span
+                  >{{ settings().equityFixedBaseRatio }}% Fija +
+                  {{ settings().equityDynamicRatio }}% ATH</span
                 >
               </div>
 
@@ -179,7 +180,7 @@
                     type="text"
                     appDecimalInput
                     name="equityFixedBaseRatio"
-                    [(ngModel)]="settings.equityFixedBaseRatio"
+                    [ngModel]="settings().equityFixedBaseRatio"
                     (ngModelChange)="onFixedBaseRatioChange($event)"
                     class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                   />
@@ -193,7 +194,7 @@
                     type="text"
                     appDecimalInput
                     name="equityDynamicRatio"
-                    [(ngModel)]="settings.equityDynamicRatio"
+                    [ngModel]="settings().equityDynamicRatio"
                     (ngModelChange)="onDynamicRatioChange($event)"
                     class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                   />
@@ -209,10 +210,10 @@
               <div class="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  (click)="settings.roundingMode = 'exact_integer'"
+                  (click)="setRoundingMode('exact_integer')"
                   class="p-3 text-left rounded-xl border text-xs transition-all"
                   [ngClass]="
-                    settings.roundingMode === 'exact_integer'
+                    settings().roundingMode === 'exact_integer'
                       ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200'
                       : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   "
@@ -225,10 +226,10 @@
 
                 <button
                   type="button"
-                  (click)="settings.roundingMode = 'exact_cents'"
+                  (click)="setRoundingMode('exact_cents')"
                   class="p-3 text-left rounded-xl border text-xs transition-all"
                   [ngClass]="
-                    settings.roundingMode === 'exact_cents'
+                    settings().roundingMode === 'exact_cents'
                       ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200'
                       : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   "
@@ -253,10 +254,10 @@
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button
                   type="button"
-                  (click)="settings.apiSettings.provider = 'yahoo_cors'"
+                  (click)="setProvider('yahoo_cors')"
                   class="p-2.5 rounded-xl border text-center text-xs font-semibold transition-all"
                   [ngClass]="
-                    settings.apiSettings.provider === 'yahoo_cors'
+                    settings().apiSettings.provider === 'yahoo_cors'
                       ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300'
                       : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   "
@@ -266,10 +267,10 @@
 
                 <button
                   type="button"
-                  (click)="settings.apiSettings.provider = 'fmp'"
+                  (click)="setProvider('fmp')"
                   class="p-2.5 rounded-xl border text-center text-xs font-semibold transition-all"
                   [ngClass]="
-                    settings.apiSettings.provider === 'fmp'
+                    settings().apiSettings.provider === 'fmp'
                       ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300'
                       : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   "
@@ -279,10 +280,10 @@
 
                 <button
                   type="button"
-                  (click)="settings.apiSettings.provider = 'alphavantage'"
+                  (click)="setProvider('alphavantage')"
                   class="p-2.5 rounded-xl border text-center text-xs font-semibold transition-all"
                   [ngClass]="
-                    settings.apiSettings.provider === 'alphavantage'
+                    settings().apiSettings.provider === 'alphavantage'
                       ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300'
                       : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   "
@@ -292,10 +293,10 @@
 
                 <button
                   type="button"
-                  (click)="settings.apiSettings.provider = 'custom_proxy'"
+                  (click)="setProvider('custom_proxy')"
                   class="p-2.5 rounded-xl border text-center text-xs font-semibold transition-all"
                   [ngClass]="
-                    settings.apiSettings.provider === 'custom_proxy'
+                    settings().apiSettings.provider === 'custom_proxy'
                       ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300'
                       : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   "
@@ -305,14 +306,15 @@
               </div>
             </div>
 
-            @if (settings.apiSettings.provider === 'yahoo_cors') {
+            @if (settings().apiSettings.provider === 'yahoo_cors') {
               <div>
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   URL del Proxy CORS
                 </label>
                 <input
                   type="text"
-                  [(ngModel)]="settings.apiSettings.corsProxyUrl"
+                  [ngModel]="settings().apiSettings.corsProxyUrl"
+                  (ngModelChange)="onCorsProxyUrlChange($event)"
                   placeholder="https://api.allorigins.win/raw?url="
                   class="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                 />
@@ -326,8 +328,8 @@
             }
 
             @if (
-              settings.apiSettings.provider === 'fmp' ||
-              settings.apiSettings.provider === 'alphavantage'
+              settings().apiSettings.provider === 'fmp' ||
+              settings().apiSettings.provider === 'alphavantage'
             ) {
               <div>
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -335,7 +337,8 @@
                 </label>
                 <input
                   type="password"
-                  [(ngModel)]="settings.apiSettings.apiKey"
+                  [ngModel]="settings().apiSettings.apiKey"
+                  (ngModelChange)="onApiKeyChange($event)"
                   placeholder="Tu clave privada de la API"
                   class="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                 />
@@ -347,14 +350,15 @@
               </div>
             }
 
-            @if (settings.apiSettings.provider === 'custom_proxy') {
+            @if (settings().apiSettings.provider === 'custom_proxy') {
               <div>
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Plantilla de Endpoint / URL Proxy
                 </label>
                 <input
                   type="text"
-                  [(ngModel)]="settings.apiSettings.customProxyUrlTemplate"
+                  [ngModel]="settings().apiSettings.customProxyUrlTemplate"
+                  (ngModelChange)="onCustomProxyUrlTemplateChange($event)"
                   placeholder="https://tu-worker.dev/quote?ticker={ticker}&isin={isin}"
                   class="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                 />
@@ -388,7 +392,8 @@
                 <label class="backup-option text-xs font-semibold text-slate-800 dark:text-slate-200">
                   <input
                     type="checkbox"
-                    [(ngModel)]="includeApiKeyInBackup"
+                    [ngModel]="includeApiKeyInBackup()"
+                    (ngModelChange)="onIncludeApiKeyInBackupChange($event)"
                     name="includeApiKeyInBackup"
                     class="backup-checkbox"
                   />

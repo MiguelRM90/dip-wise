@@ -121,7 +121,8 @@
       <tbody
         class="divide-y divide-slate-100 dark:divide-slate-800/60 text-slate-800 dark:text-slate-200"
       >
-        @for (row of s.allocations; track row.asset.id) {
+        @for (item of rows(); track item.allocation.asset.id) {
+          @let row = item.allocation;
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
             <!-- Asset Info -->
             <td class="py-3 px-4 sticky-col sticky-col-cell">
@@ -131,12 +132,12 @@
                   <span
                     class="text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0"
                     [ngClass]="
-                      isNonEur(row.asset.currency)
+                      item.isNonEur
                         ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     "
                     [title]="
-                      isNonEur(row.asset.currency)
+                      item.isNonEur
                         ? 'Cotiza en ' + row.asset.currency + ' (aportación en EUR)'
                         : 'Cotiza en EUR'
                     "
@@ -192,7 +193,6 @@
 
             <!-- ATH (Inline Editable) -->
             <td class="py-3 px-3 whitespace-nowrap text-right col-price">
-              @let unitSuffix = currencySuffix(row.asset.currency);
               <div class="inline-price-field ml-auto">
                 <input
                   type="text"
@@ -201,16 +201,16 @@
                   (ngModelChange)="onPriceChange(row.asset, row.asset.currentPrice, $event)"
                   (focus)="selectInputText($event)"
                   class="inline-price-input"
-                  [class.inline-price-input--code]="unitSuffix.length > 1"
+                  [class.inline-price-input--code]="item.unitSuffix.length > 1"
                   placeholder="0.00"
                   [title]="'Editar ATH de ' + row.asset.ticker"
                   [attr.aria-label]="'Editar ATH de ' + row.asset.ticker"
                 />
                 <span
                   class="inline-price-suffix"
-                  [class.inline-price-suffix--code]="unitSuffix.length > 1"
+                  [class.inline-price-suffix--code]="item.unitSuffix.length > 1"
                   aria-hidden="true"
-                  >{{ unitSuffix }}</span
+                  >{{ item.unitSuffix }}</span
                 >
               </div>
             </td>
@@ -225,16 +225,16 @@
                   (ngModelChange)="onPriceChange(row.asset, $event, row.asset.athPrice)"
                   (focus)="selectInputText($event)"
                   class="inline-price-input"
-                  [class.inline-price-input--code]="unitSuffix.length > 1"
+                  [class.inline-price-input--code]="item.unitSuffix.length > 1"
                   placeholder="0.00"
                   [title]="'Editar precio actual de ' + row.asset.ticker"
                   [attr.aria-label]="'Editar precio actual de ' + row.asset.ticker"
                 />
                 <span
                   class="inline-price-suffix"
-                  [class.inline-price-suffix--code]="unitSuffix.length > 1"
+                  [class.inline-price-suffix--code]="item.unitSuffix.length > 1"
                   aria-hidden="true"
-                  >{{ unitSuffix }}</span
+                  >{{ item.unitSuffix }}</span
                 >
               </div>
             </td>
@@ -243,10 +243,10 @@
             <td class="py-3 px-3 whitespace-nowrap text-center">
               <span
                 class="inline-block px-2 py-0.5 rounded-md font-bold text-xs"
-                [ngClass]="bracketToneClasses(row.drawdownPercentage)"
+                [ngClass]="item.bracketBadgeClasses"
               >
                 {{ row.drawdownPercentage > 0 ? '-' : ''
-                }}{{ Math.abs(row.drawdownPercentage) | number: '1.2-2' }}%
+                }}{{ item.absDrawdown | number: '1.2-2' }}%
               </span>
             </td>
 
@@ -263,7 +263,7 @@
                 </span>
                 <span
                   class="text-[9px] font-semibold px-1.5 py-0.2 rounded flex items-center gap-1 cursor-help"
-                  [ngClass]="bracketToneClasses(row.drawdownPercentage)"
+                  [ngClass]="item.bracketBadgeClasses"
                 >
                   <span>{{ row.tramo.icon }}</span>
                   <span>{{ row.tramo.badge }}</span>

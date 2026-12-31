@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { DecimalInputDirective } from './decimal-input.directive';
 
 @Component({
-  standalone: true,
   imports: [FormsModule, DecimalInputDirective],
   template: `
     <input

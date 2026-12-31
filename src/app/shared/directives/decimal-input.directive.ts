@@ -3,7 +3,6 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Directive({
   selector: 'input[appDecimalInput]',
-  standalone: true,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

@@ -1,53 +1,64 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, inject, output } from '@angular/core';
+import { CurrencyPipe, DecimalPipe, NgClass } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PwaToastService } from 'pwa-ui-core/services';
 import {
   Asset,
+  AssetAllocation,
   DcaEngineService,
+  PortfolioStore,
   QuoteService,
-  StorageService,
+  UI_MESSAGES,
   findDrawdownBracket,
   formatCurrencySymbol,
   isNonEurCurrency,
 } from '../../../../core';
 import { BRACKET_TONE_BADGE_CLASSES, DecimalInputDirective } from '../../../../shared';
 
+export interface AllocationTableRow {
+  readonly allocation: AssetAllocation;
+  readonly isNonEur: boolean;
+  readonly unitSuffix: string;
+  readonly absDrawdown: number;
+  readonly bracketBadgeClasses: string;
+}
+
 @Component({
   selector: 'app-allocation-table',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DecimalInputDirective],
+  imports: [CurrencyPipe, DecimalPipe, NgClass, FormsModule, DecimalInputDirective],
   templateUrl: './allocation-table.component.html',
   styleUrl: './allocation-table.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AllocationTableComponent {
   readonly dcaEngine = inject(DcaEngineService);
-  private readonly storage = inject(StorageService);
+  private readonly store = inject(PortfolioStore);
   private readonly quoteService = inject(QuoteService);
   private readonly toast = inject(PwaToastService);
 
   readonly openAddAsset = output<void>();
   readonly editAsset = output<Asset>();
 
+  readonly rows = computed<AllocationTableRow[]>(() =>
+    this.dcaEngine.summary().allocations.map((allocation) => ({
+      allocation,
+      isNonEur: isNonEurCurrency(allocation.asset.currency),
+      unitSuffix: formatCurrencySymbol(allocation.asset.currency),
+      absDrawdown: Math.abs(allocation.drawdownPercentage),
+      bracketBadgeClasses:
+        BRACKET_TONE_BADGE_CLASSES[findDrawdownBracket(allocation.drawdownPercentage).tone],
+    })),
+  );
+
   readonly nonEurCurrencies = computed(() => {
     const codes = new Set<string>();
-    for (const row of this.dcaEngine.summary().allocations) {
-      if (row.asset.currency && isNonEurCurrency(row.asset.currency)) {
-        codes.add(row.asset.currency);
+    for (const row of this.rows()) {
+      if (row.isNonEur && row.allocation.asset.currency) {
+        codes.add(row.allocation.asset.currency);
       }
     }
     return Array.from(codes);
   });
-
-  protected readonly Math = Math;
-
-  currencySuffix(currency?: string): string {
-    return formatCurrencySymbol(currency);
-  }
-
-  isNonEur(currency?: string): boolean {
-    return isNonEurCurrency(currency);
-  }
 
   selectInputText(event: FocusEvent): void {
     const target = event.target;
@@ -59,13 +70,13 @@ export class AllocationTableComponent {
   onPriceChange(asset: Asset, currentPrice: number, athPrice: number): void {
     const validCurrent = isNaN(currentPrice) ? 0 : Number(currentPrice);
     const validAth = isNaN(athPrice) ? 0 : Number(athPrice);
-    this.storage.updateInlinePrices(asset.id, validCurrent, validAth);
+    this.store.updateInlinePrices(asset.id, validCurrent, validAth);
   }
 
   async refreshAsset(asset: Asset): Promise<void> {
     const res = await this.quoteService.updateSingleAssetQuote(asset);
     if (res.success) {
-      const updatedAsset = this.storage.assets().find((a) => a.id === asset.id);
+      const updatedAsset = this.store.assets().find((a) => a.id === asset.id);
       const unit = formatCurrencySymbol(res.currency ?? updatedAsset?.currency);
       const athDisplay = updatedAsset?.athPrice ?? res.ath ?? res.price;
       const athLabel = res.athSource === 'none' ? 'ATH manual' : 'ATH';
@@ -82,15 +93,9 @@ export class AllocationTableComponent {
   }
 
   deleteAsset(asset: Asset): void {
-    if (
-      confirm(`¿Estás seguro de que deseas eliminar el activo ${asset.ticker} (${asset.isin})?`)
-    ) {
-      this.storage.deleteAsset(asset.id);
+    if (confirm(UI_MESSAGES.assets.deleteConfirm(asset.ticker, asset.isin))) {
+      this.store.deleteAsset(asset.id);
       this.toast.info('Activo eliminado', `${asset.ticker} ha sido removido de la cartera.`);
     }
-  }
-
-  bracketToneClasses(drawdown: number): string {
-    return BRACKET_TONE_BADGE_CLASSES[findDrawdownBracket(drawdown).tone];
   }
 }

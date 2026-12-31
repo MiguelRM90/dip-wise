@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { NgClass } from '@angular/common';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { PwaToastContainerComponent } from 'pwa-ui-core/components';
 import { Asset, DRAWDOWN_BRACKETS, DrawdownBracket } from './core';
 import { AssetModalComponent } from './features/assets';
@@ -36,9 +36,8 @@ const buildExplainerRows = (): ExplainerRow[] =>
 
 @Component({
   selector: 'app-root',
-  standalone: true,
   imports: [
-    CommonModule,
+    NgClass,
     HeaderComponent,
     PwaToastContainerComponent,
     KpiCardsComponent,
@@ -49,6 +48,7 @@ const buildExplainerRows = (): ExplainerRow[] =>
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppComponent {
   readonly isAssetModalOpen = signal<boolean>(false);

@@ -1,3 +1,4 @@
+import { UI_MESSAGES } from '../constants/ui-messages';
 import { AthSource } from '../models/quote.model';
 
 export const MAX_VALID_QUOTE_PRICE = 1_000_000_000;
@@ -16,12 +17,12 @@ export function validateQuoteNumbers(
   rawAth?: unknown,
 ): { valid: true; price: number; ath?: number } | { valid: false; error: string } {
   if (!isValidPositivePrice(rawPrice)) {
-    return { valid: false, error: 'Invalid market price in provider response' };
+    return { valid: false, error: UI_MESSAGES.quotes.invalidPrice };
   }
 
   const price = roundQuoteValue(rawPrice);
   if (price <= 0) {
-    return { valid: false, error: 'Invalid market price in provider response' };
+    return { valid: false, error: UI_MESSAGES.quotes.invalidPrice };
   }
 
   if (rawAth === undefined || rawAth === null) {
@@ -29,7 +30,7 @@ export function validateQuoteNumbers(
   }
 
   if (!isValidPositivePrice(rawAth) || rawAth < rawPrice * MIN_ATH_TO_PRICE_RATIO) {
-    return { valid: false, error: 'Invalid ATH value in provider response' };
+    return { valid: false, error: UI_MESSAGES.quotes.invalidAth };
   }
 
   return { valid: true, price, ath: roundQuoteValue(Math.max(rawAth, rawPrice)) };
@@ -115,22 +116,22 @@ export function validateHttpsUrl(
 ): { valid: true; url: string } | { valid: false; error: string } {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
-    return { valid: false, error: 'URL must use HTTPS (https://)' };
+    return { valid: false, error: UI_MESSAGES.quotes.httpsRequired };
   }
 
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
   } catch {
-    return { valid: false, error: 'Invalid HTTPS URL' };
+    return { valid: false, error: UI_MESSAGES.quotes.invalidHttpsUrl };
   }
 
   if (parsed.protocol !== 'https:') {
-    return { valid: false, error: 'URL must use HTTPS (https://)' };
+    return { valid: false, error: UI_MESSAGES.quotes.httpsRequired };
   }
 
   if (!parsed.hostname || parsed.username || parsed.password) {
-    return { valid: false, error: 'Invalid HTTPS URL' };
+    return { valid: false, error: UI_MESSAGES.quotes.invalidHttpsUrl };
   }
 
   return { valid: true, url: parsed.toString() };
@@ -143,7 +144,7 @@ export function buildCustomProxyUrl(
 ): { valid: true; url: string } | { valid: false; error: string } {
   const trimmed = urlTemplate.trim();
   if (!trimmed) {
-    return { valid: false, error: 'Custom Proxy URL template missing in Settings' };
+    return { valid: false, error: UI_MESSAGES.quotes.customProxyMissingTemplate };
   }
 
   const substituted = trimmed
@@ -155,9 +156,9 @@ export function buildCustomProxyUrl(
     return {
       valid: false,
       error:
-        validated.error === 'URL must use HTTPS (https://)'
-          ? 'Custom proxy URL must use HTTPS (https://)'
-          : 'Invalid Custom Proxy URL template',
+        validated.error === UI_MESSAGES.quotes.httpsRequired
+          ? UI_MESSAGES.quotes.customProxyHttpsRequired
+          : UI_MESSAGES.quotes.customProxyInvalidTemplate,
     };
   }
 

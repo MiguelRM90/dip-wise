@@ -1,3 +1,5 @@
+import { UI_MESSAGES } from '../constants/ui-messages';
+import { DEFAULT_CORS_PROXY_URL } from '../providers/quote-url-builder';
 import { Asset } from './asset.model';
 
 export type RoundingMode = 'exact_integer' | 'exact_cents';
@@ -70,7 +72,7 @@ export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
   apiSettings: {
     provider: 'yahoo_cors',
     apiKey: '',
-    corsProxyUrl: 'https://api.allorigins.win/raw?url=',
+    corsProxyUrl: DEFAULT_CORS_PROXY_URL,
     customProxyUrlTemplate:
       'https://api.allorigins.win/raw?url=https%3A%2F%2Fquery1.finance.yahoo.com%2Fv8%2Ffinance%2Fchart%2F{ticker}%3Finterval%3D1mo%26range%3Dmax',
   },
@@ -88,7 +90,7 @@ export const DEFAULT_SEED_ASSETS: Asset[] = [
     athPrice: 102.5,
     currency: 'EUR',
     status: 'idle',
-    statusMessage: 'Ready for market sync',
+    statusMessage: UI_MESSAGES.status.readyForSync,
   },
   {
     id: 'seed-equity-2',
@@ -101,7 +103,7 @@ export const DEFAULT_SEED_ASSETS: Asset[] = [
     athPrice: 575.0,
     currency: 'EUR',
     status: 'idle',
-    statusMessage: 'Ready for market sync',
+    statusMessage: UI_MESSAGES.status.readyForSync,
   },
   {
     id: 'seed-equity-3',
@@ -114,7 +116,7 @@ export const DEFAULT_SEED_ASSETS: Asset[] = [
     athPrice: 39.8,
     currency: 'EUR',
     status: 'idle',
-    statusMessage: 'Ready for market sync',
+    statusMessage: UI_MESSAGES.status.readyForSync,
   },
   {
     id: 'seed-gold-1',
@@ -127,6 +129,6 @@ export const DEFAULT_SEED_ASSETS: Asset[] = [
     athPrice: 51.5,
     currency: 'USD',
     status: 'idle',
-    statusMessage: 'Ready for market sync',
+    statusMessage: UI_MESSAGES.status.readyForSync,
   },
 ];

@@ -1,12 +1,23 @@
-import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { NgClass } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PwaToastService } from 'pwa-ui-core/services';
 import {
   Asset,
   AssetCategory,
+  PortfolioStore,
   QuoteService,
-  StorageService,
+  UI_MESSAGES,
   YahooSearchQuote,
   formatCurrencySymbol,
   isNonEurCurrency,
@@ -17,12 +28,12 @@ import { DecimalInputDirective } from '../../../../shared';
 
 @Component({
   selector: 'app-asset-modal',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DecimalInputDirective],
+  imports: [NgClass, FormsModule, DecimalInputDirective],
   templateUrl: './asset-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssetModalComponent {
-  private readonly storage = inject(StorageService);
+  private readonly store = inject(PortfolioStore);
   private readonly quoteService = inject(QuoteService);
   private readonly toast = inject(PwaToastService);
 
@@ -34,16 +45,44 @@ export class AssetModalComponent {
   readonly isFetchingQuote = signal<boolean>(false);
   readonly alternativeQuotes = signal<YahooSearchQuote[]>([]);
 
-  protected readonly Math = Math;
+  readonly formIsin = signal<string>('');
+  readonly formTicker = signal<string>('');
+  readonly formName = signal<string>('');
+  readonly formCategory = signal<AssetCategory>('equity');
+  readonly formBaseWeight = signal<number>(25);
+  readonly formCurrentPrice = signal<number>(0);
+  readonly formAthPrice = signal<number>(0);
+  readonly formCurrency = signal<string | undefined>(undefined);
 
-  formIsin = '';
-  formTicker = '';
-  formName = '';
-  formCategory: AssetCategory = 'equity';
-  formBaseWeight = 50;
-  formCurrentPrice = 100;
-  formAthPrice = 100;
-  formCurrency: string | undefined = undefined;
+  readonly currencySymbol = computed(() => formatCurrencySymbol(this.formCurrency()));
+  readonly currencyCodeLabel = computed(() => this.formCurrency() ?? 'EUR');
+  readonly isNonEur = computed(() => isNonEurCurrency(this.formCurrency()));
+
+  readonly isinValidationError = computed<string | null>(() => {
+    const raw = this.formIsin().trim();
+    if (!raw) {
+      return null;
+    }
+    const check = validateIsin(raw);
+    return check.valid ? null : check.message;
+  });
+
+  readonly categoryProjectedWeight = computed<number>(() => {
+    const currentAssets = this.store.assets();
+    const editingId = this.editingAsset()?.id;
+    const category = this.formCategory();
+    const currentInputWeight = Number(this.formBaseWeight()) || 0;
+
+    const otherSum = currentAssets
+      .filter((a) => a.category === category && a.id !== editingId)
+      .reduce((acc, a) => acc + (Number(a.baseWeightPercentage) || 0), 0);
+
+    return Math.round((otherSum + currentInputWeight) * 100) / 100;
+  });
+
+  readonly isCategoryWeightBalanced = computed<boolean>(
+    () => Math.abs(this.categoryProjectedWeight() - 100) <= 0.01,
+  );
 
   private priceOwnerTicker = '';
 
@@ -51,74 +90,44 @@ export class AssetModalComponent {
     effect(() => {
       const open = this.isOpen();
       const asset = this.editingAsset();
-      this.alternativeQuotes.set([]);
 
-      if (!open) {
-        return;
-      }
+      untracked(() => {
+        this.alternativeQuotes.set([]);
+        if (!open) {
+          return;
+        }
 
-      if (asset) {
-        this.formIsin = asset.isin;
-        this.formTicker = asset.ticker;
-        this.formName = asset.name;
-        this.formCategory = asset.category;
-        this.formBaseWeight = asset.baseWeightPercentage;
-        this.formCurrentPrice = asset.currentPrice;
-        this.formAthPrice = asset.athPrice;
-        this.formCurrency = asset.currency;
-        this.priceOwnerTicker = asset.ticker.trim().toUpperCase();
-      } else {
-        this.resetForm();
-      }
+        if (asset) {
+          this.formIsin.set(asset.isin);
+          this.formTicker.set(asset.ticker);
+          this.formName.set(asset.name);
+          this.formCategory.set(asset.category);
+          this.formBaseWeight.set(asset.baseWeightPercentage);
+          this.formCurrentPrice.set(asset.currentPrice);
+          this.formAthPrice.set(asset.athPrice);
+          this.formCurrency.set(asset.currency);
+          this.priceOwnerTicker = asset.ticker.trim().toUpperCase();
+        } else {
+          this.resetForm();
+        }
+      });
     });
   }
 
-  currencySymbol(): string {
-    return formatCurrencySymbol(this.formCurrency);
-  }
-
-  currencyCodeLabel(): string {
-    return this.formCurrency ?? 'EUR';
-  }
-
-  isNonEur(): boolean {
-    return isNonEurCurrency(this.formCurrency);
-  }
-
-  getIsinValidationError(): string | null {
-    if (!this.formIsin.trim()) {
-      return null;
-    }
-    const check = validateIsin(this.formIsin);
-    return check.valid ? null : check.message;
-  }
-
   onTickerInputChange(value: string): void {
-    this.formTicker = value;
+    this.formTicker.set(value);
     const normalizedNext = value.trim().toUpperCase();
     if (this.priceOwnerTicker && normalizedNext !== this.priceOwnerTicker) {
       this.resetMarketValues();
     }
   }
 
-  getCategoryProjectedWeight(): number {
-    const currentAssets = this.storage.assets();
-    const editingId = this.editingAsset()?.id;
-    const currentInputWeight = Number(this.formBaseWeight) || 0;
-
-    const otherSum = currentAssets
-      .filter((a) => a.category === this.formCategory && a.id !== editingId)
-      .reduce((acc, a) => acc + (Number(a.baseWeightPercentage) || 0), 0);
-
-    return Math.round((otherSum + currentInputWeight) * 100) / 100;
-  }
-
   resetForm(): void {
-    this.formIsin = '';
-    this.formTicker = '';
-    this.formName = '';
-    this.formCategory = 'equity';
-    this.formBaseWeight = 25;
+    this.formIsin.set('');
+    this.formTicker.set('');
+    this.formName.set('');
+    this.formCategory.set('equity');
+    this.formBaseWeight.set(25);
     this.resetMarketValues();
     this.alternativeQuotes.set([]);
   }
@@ -129,12 +138,12 @@ export class AssetModalComponent {
   }
 
   async fetchByIsin(): Promise<void> {
-    if (!this.formIsin.trim()) {
+    if (!this.formIsin().trim()) {
       this.toast.warning('Código ISIN requerido', 'Introduce un código ISIN para buscar.');
       return;
     }
 
-    const isinCheck = validateIsin(this.formIsin);
+    const isinCheck = validateIsin(this.formIsin());
     if (!isinCheck.valid) {
       this.toast.error('ISIN inválido', isinCheck.message);
       return;
@@ -157,16 +166,16 @@ export class AssetModalComponent {
       if (this.priceOwnerTicker && nextTicker !== this.priceOwnerTicker) {
         this.resetMarketValues();
       }
-      this.formTicker = nextTicker;
+      this.formTicker.set(nextTicker);
       this.alternativeQuotes.set(resolved.quotes || []);
 
-      if (resolved.name && !this.formName.trim()) {
-        this.formName = resolved.name;
+      if (resolved.name && !this.formName().trim()) {
+        this.formName.set(resolved.name);
       }
 
-      await this.fetchQuoteOnly(this.formTicker);
+      await this.fetchQuoteOnly(this.formTicker());
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al consultar mercado';
+      const msg = err instanceof Error ? err.message : UI_MESSAGES.quotes.requestFailed;
       this.toast.error('Error de consulta', msg);
     } finally {
       this.isFetchingQuote.set(false);
@@ -174,7 +183,7 @@ export class AssetModalComponent {
   }
 
   async fetchByTicker(): Promise<void> {
-    const ticker = this.formTicker.trim().toUpperCase();
+    const ticker = this.formTicker().trim().toUpperCase();
     if (!ticker) {
       this.toast.warning('Ticker requerido', 'Introduce un Ticker para consultar la cotización.');
       return;
@@ -184,20 +193,10 @@ export class AssetModalComponent {
     try {
       await this.fetchQuoteOnly(ticker);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al consultar mercado';
+      const msg = err instanceof Error ? err.message : UI_MESSAGES.quotes.requestFailed;
       this.toast.error('Error de consulta', msg);
     } finally {
       this.isFetchingQuote.set(false);
-    }
-  }
-
-  async autoFetchQuote(): Promise<void> {
-    if (this.formIsin.trim()) {
-      await this.fetchByIsin();
-    } else if (this.formTicker.trim()) {
-      await this.fetchByTicker();
-    } else {
-      this.toast.warning('Datos requeridos', 'Introduce el código ISIN o el Ticker para buscar.');
     }
   }
 
@@ -206,9 +205,9 @@ export class AssetModalComponent {
     if (this.priceOwnerTicker && nextTicker !== this.priceOwnerTicker) {
       this.resetMarketValues();
     }
-    this.formTicker = nextTicker;
-    if ((quote.longname || quote.shortname) && !this.formName.trim()) {
-      this.formName = quote.longname || quote.shortname || '';
+    this.formTicker.set(nextTicker);
+    if ((quote.longname || quote.shortname) && !this.formName().trim()) {
+      this.formName.set(quote.longname || quote.shortname || '');
     }
     this.isFetchingQuote.set(true);
     try {
@@ -219,9 +218,9 @@ export class AssetModalComponent {
   }
 
   private resetMarketValues(): void {
-    this.formCurrentPrice = 0;
-    this.formAthPrice = 0;
-    this.formCurrency = undefined;
+    this.formCurrentPrice.set(0);
+    this.formAthPrice.set(0);
+    this.formCurrency.set(undefined);
     this.priceOwnerTicker = '';
   }
 
@@ -231,29 +230,32 @@ export class AssetModalComponent {
 
     const res = await this.quoteService.fetchQuote(
       normalizedTicker,
-      this.formIsin.trim().toUpperCase(),
+      this.formIsin().trim().toUpperCase(),
     );
 
     if (res.success && res.price !== undefined) {
-      this.formCurrentPrice = res.price;
-      this.formAthPrice = resolveAthPrice({
-        previousAth: tickerChanged ? 0 : Number(this.formAthPrice) || 0,
+      const nextAth = resolveAthPrice({
+        previousAth: tickerChanged ? 0 : Number(this.formAthPrice()) || 0,
         fetchedPrice: res.price,
         fetchedAth: res.ath,
         athSource: res.athSource,
       });
-      this.formCurrency = res.currency ?? (tickerChanged ? undefined : this.formCurrency);
+      const nextCurrency = res.currency ?? (tickerChanged ? undefined : this.formCurrency());
+
+      this.formCurrentPrice.set(res.price);
+      this.formAthPrice.set(nextAth);
+      this.formCurrency.set(nextCurrency);
       this.priceOwnerTicker = normalizedTicker;
 
-      if (res.name && !this.formName.trim()) {
-        this.formName = res.name;
+      if (res.name && !this.formName().trim()) {
+        this.formName.set(res.name);
       }
 
-      const unit = formatCurrencySymbol(this.formCurrency);
+      const unit = formatCurrencySymbol(nextCurrency);
       const athDetail =
         res.athSource === 'none'
-          ? `ATH manual conservado: ${this.formAthPrice} ${unit}`
-          : `Máx: ${this.formAthPrice} ${unit}`;
+          ? `ATH manual conservado: ${nextAth} ${unit}`
+          : `Máx: ${nextAth} ${unit}`;
       this.toast.success(
         'Datos de mercado obtenidos',
         `${res.ticker}: ${res.price} ${unit} (${athDetail})`,
@@ -264,12 +266,12 @@ export class AssetModalComponent {
   }
 
   onSubmit(): void {
-    if (!this.formIsin.trim() || !this.formTicker.trim() || !this.formName.trim()) {
+    if (!this.formIsin().trim() || !this.formTicker().trim() || !this.formName().trim()) {
       this.toast.warning('Campos incompletos', 'ISIN, Ticker y Nombre son obligatorios.');
       return;
     }
 
-    const isinCheck = validateIsin(this.formIsin);
+    const isinCheck = validateIsin(this.formIsin());
     if (!isinCheck.valid) {
       this.toast.error('ISIN inválido', isinCheck.message);
       return;
@@ -277,20 +279,20 @@ export class AssetModalComponent {
 
     const normalizedIsin = isinCheck.isin;
     const editingId = this.editingAsset()?.id;
-    const duplicateAsset = this.storage
+    const duplicateAsset = this.store
       .assets()
       .find((a) => a.id !== editingId && a.isin.trim().toUpperCase() === normalizedIsin);
 
     if (duplicateAsset) {
       this.toast.error(
         'ISIN duplicado',
-        `Ya existe un activo con el ISIN ${normalizedIsin} (${duplicateAsset.ticker}).`,
+        UI_MESSAGES.assets.duplicateIsinDetail(normalizedIsin, duplicateAsset.ticker),
       );
       return;
     }
 
-    const projectedWeight = this.getCategoryProjectedWeight();
-    const isWeightValid = Math.abs(projectedWeight - 100) < 0.01;
+    const projectedWeight = this.categoryProjectedWeight();
+    const isWeightValid = this.isCategoryWeightBalanced();
 
     const assetId =
       this.editingAsset()?.id || `asset-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -298,24 +300,24 @@ export class AssetModalComponent {
     const assetToSave: Asset = {
       id: assetId,
       isin: normalizedIsin,
-      ticker: this.formTicker.trim().toUpperCase(),
-      name: this.formName.trim(),
-      category: this.formCategory,
-      baseWeightPercentage: Number(this.formBaseWeight) || 0,
-      currentPrice: Number(this.formCurrentPrice) || 0,
-      athPrice: Number(this.formAthPrice) || Number(this.formCurrentPrice) || 0,
-      currency: this.formCurrency,
+      ticker: this.formTicker().trim().toUpperCase(),
+      name: this.formName().trim(),
+      category: this.formCategory(),
+      baseWeightPercentage: Number(this.formBaseWeight()) || 0,
+      currentPrice: Number(this.formCurrentPrice()) || 0,
+      athPrice: Number(this.formAthPrice()) || Number(this.formCurrentPrice()) || 0,
+      currency: this.formCurrency(),
       status: 'idle',
-      statusMessage: 'Ready',
+      statusMessage: UI_MESSAGES.status.readyForSync,
     };
 
-    this.storage.saveAsset(assetToSave);
+    this.store.saveAsset(assetToSave);
 
     if (!isWeightValid) {
-      const categoryLabel = this.formCategory === 'equity' ? 'Renta Variable' : 'Oro / Refugio';
+      const categoryLabel = this.formCategory() === 'equity' ? 'Renta Variable' : 'Oro / Refugio';
       this.toast.warning(
         'Ponderación no suma 100%',
-        `La suma en ${categoryLabel} es del ${projectedWeight}% (debe sumar 100%).`,
+        UI_MESSAGES.assets.categoryWeightWarningDetail(categoryLabel, projectedWeight),
       );
     }
 

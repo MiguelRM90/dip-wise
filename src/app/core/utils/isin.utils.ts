@@ -1,3 +1,5 @@
+import { UI_MESSAGES } from '../constants/ui-messages';
+
 export const ISIN_FORMAT_REGEX = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 const ISIN_PREFIX_REGEX = /^[A-Z]{2}[A-Z0-9]{9}$/;
 
@@ -47,7 +49,7 @@ export function validateIsin(raw: string): IsinValidationResult {
     return {
       valid: false,
       reason: 'empty',
-      message: 'Introduce un código ISIN.',
+      message: UI_MESSAGES.isin.empty,
     };
   }
 
@@ -55,8 +57,7 @@ export function validateIsin(raw: string): IsinValidationResult {
     return {
       valid: false,
       reason: 'format',
-      message:
-        'El ISIN debe tener 12 caracteres: 2 letras de país, 9 alfanuméricos y 1 dígito de control.',
+      message: UI_MESSAGES.isin.format,
     };
   }
 
@@ -66,7 +67,7 @@ export function validateIsin(raw: string): IsinValidationResult {
       valid: false,
       reason: 'checksum',
       expectedCheckDigit: expected ?? undefined,
-      message: 'El código ISIN no es válido (dígito de control ISO 6166 incorrecto).',
+      message: UI_MESSAGES.isin.checksum,
     };
   }
 

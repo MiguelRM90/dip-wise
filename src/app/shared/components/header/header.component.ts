@@ -1,19 +1,20 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, output } from '@angular/core';
+import { NgClass } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
 import { PwaService, PwaToastService, ThemeService } from 'pwa-ui-core/services';
-import { QuoteService } from '../../../core';
+import { QuoteService, UI_MESSAGES } from '../../../core';
 
 @Component({
   selector: 'app-header',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [NgClass],
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
   readonly themeService = inject(ThemeService);
   readonly pwaService = inject(PwaService);
   readonly quoteService = inject(QuoteService);
   private readonly toastService = inject(PwaToastService);
+  readonly statusLabels = UI_MESSAGES.status;
 
   readonly openAddAsset = output<void>();
   readonly openSettings = output<void>();

@@ -1,93 +1,39 @@
-import { Injectable, signal, effect } from '@angular/core';
+import { Injectable, effect, signal } from '@angular/core';
+import { UI_MESSAGES } from '../constants/ui-messages';
 import { Asset } from '../models/asset.model';
 import {
-  PortfolioSettings,
   DEFAULT_PORTFOLIO_SETTINGS,
   DEFAULT_SEED_ASSETS,
+  PortfolioSettings,
 } from '../models/portfolio.model';
 import { QuoteFetchResult } from '../models/quote.model';
 import { resolveAthPrice } from '../utils/market-quote.utils';
 import {
-  CURRENT_BACKUP_VERSION,
-  parseBackupJson,
-  parseStoredAssets,
-  parseStoredSettings,
-} from '../utils/storage-validation.utils';
-
-const ASSETS_STORAGE_KEY = 'dipwise_assets';
-const SETTINGS_STORAGE_KEY = 'dipwise_portfolio_settings';
-
-export interface BackupData {
-  version: number;
-  exportedAt: string;
-  settings: PortfolioSettings;
-  assets: Asset[];
-}
-
-export interface BackupExportOptions {
-  includeApiKey?: boolean;
-}
+  PORTFOLIO_STORAGE_KEY,
+  loadPortfolioFromStorage,
+  serializePortfolioForStorage,
+} from '../utils/storage-migration.utils';
 
 @Injectable({
   providedIn: 'root',
 })
-export class StorageService {
-  readonly assets = signal<Asset[]>(this.loadAssetsFromStorage());
-  readonly settings = signal<PortfolioSettings>(this.loadSettingsFromStorage());
+export class PortfolioStore {
+  readonly assets = signal<Asset[]>([]);
+  readonly settings = signal<PortfolioSettings>(structuredClone(DEFAULT_PORTFOLIO_SETTINGS));
 
   constructor() {
-    effect(() => {
-      const currentAssets = this.assets();
-      this.persistAssets(currentAssets);
-    });
+    const initial = loadPortfolioFromStorage(localStorage);
+    this.assets.set(initial.assets);
+    this.settings.set(initial.settings);
 
     effect(() => {
-      const currentSettings = this.settings();
-      this.persistSettings(currentSettings);
+      this.persistPortfolio(this.assets(), this.settings());
     });
   }
 
-  private loadAssetsFromStorage(): Asset[] {
+  private persistPortfolio(assets: Asset[], settings: PortfolioSettings): void {
     try {
-      const raw = localStorage.getItem(ASSETS_STORAGE_KEY);
-      if (raw !== null) {
-        const parsed = parseStoredAssets(raw);
-        if (parsed !== null) {
-          return parsed;
-        }
-      }
-    } catch {
-      // LocalStorage access failed or invalid JSON
-    }
-    return structuredClone(DEFAULT_SEED_ASSETS);
-  }
-
-  private loadSettingsFromStorage(): PortfolioSettings {
-    try {
-      const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-      if (raw !== null) {
-        const parsed = parseStoredSettings(raw);
-        if (parsed !== null) {
-          return parsed;
-        }
-      }
-    } catch {
-      // LocalStorage access failed or invalid JSON
-    }
-    return structuredClone(DEFAULT_PORTFOLIO_SETTINGS);
-  }
-
-  private persistAssets(assets: Asset[]): void {
-    try {
-      localStorage.setItem(ASSETS_STORAGE_KEY, JSON.stringify(assets));
-    } catch {
-      // Storage quota exceeded or disabled
-    }
-  }
-
-  private persistSettings(settings: PortfolioSettings): void {
-    try {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+      localStorage.setItem(PORTFOLIO_STORAGE_KEY, serializePortfolioForStorage(assets, settings));
     } catch {
       // Storage quota exceeded or disabled
     }
@@ -190,7 +136,8 @@ export class StorageService {
           athSource: result.athSource,
         });
         const nextCurrency = result.currency ?? (resolvedFromEmpty ? undefined : asset.currency);
-        const athNote = result.athSource === 'none' ? ' (ATH manual conservado)' : '';
+        const athNote =
+          result.athSource === 'none' ? UI_MESSAGES.status.manualAthPreservedSuffix : '';
 
         updated[index] = {
           ...asset,
@@ -200,14 +147,17 @@ export class StorageService {
           athPrice: nextAth,
           currency: nextCurrency,
           status: 'success',
-          statusMessage: `Updated at ${new Date(timestampIso).toLocaleTimeString()}${athNote}`,
+          statusMessage: UI_MESSAGES.status.updatedAt(
+            new Date(timestampIso).toLocaleTimeString('es-ES'),
+            athNote,
+          ),
           lastUpdated: timestampIso,
         };
       } else {
         updated[index] = {
           ...asset,
           status: 'error',
-          statusMessage: result.error || 'Failed to fetch quote. Manual entry available.',
+          statusMessage: result.error || UI_MESSAGES.quotes.fetchFailedManualFallback,
           lastUpdated: timestampIso,
         };
       }
@@ -228,52 +178,9 @@ export class StorageService {
     }));
   }
 
-  buildBackupData(options?: BackupExportOptions): BackupData {
-    const clonedSettings = structuredClone(this.settings());
-    if (!options?.includeApiKey) {
-      clonedSettings.apiSettings.apiKey = '';
-    }
-
-    return {
-      version: CURRENT_BACKUP_VERSION,
-      exportedAt: new Date().toISOString(),
-      settings: clonedSettings,
-      assets: structuredClone(this.assets()),
-    };
-  }
-
-  exportBackup(options?: BackupExportOptions): BackupData {
-    const backup = this.buildBackupData(options);
-
-    const blob = new Blob([JSON.stringify(backup, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `dipwise-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-
-    return backup;
-  }
-
-  importBackup(jsonString: string): { success: boolean; message: string } {
-    const parsed = parseBackupJson(jsonString);
-    if (!parsed.valid) {
-      return {
-        success: false,
-        message: parsed.message,
-      };
-    }
-
-    this.settings.set(parsed.data.settings);
-    this.assets.set(parsed.data.assets);
-
-    return {
-      success: true,
-      message: `Se han restaurado ${parsed.data.assets.length} activos y la configuración de la cartera.`,
-    };
+  replacePortfolio(assets: Asset[], settings: PortfolioSettings): void {
+    this.settings.set(structuredClone(settings));
+    this.assets.set(structuredClone(assets));
   }
 
   resetToDefaults(): void {

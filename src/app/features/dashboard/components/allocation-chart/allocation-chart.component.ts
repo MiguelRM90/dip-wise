@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal, computed } from '@angular/core';
+import { CurrencyPipe, NgClass } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AssetAllocation, DcaEngineService } from '../../../../core';
 
 interface ChartSlice {
@@ -25,10 +25,10 @@ const COLOR_PALETTE = [
 
 @Component({
   selector: 'app-allocation-chart',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [CurrencyPipe, NgClass],
   templateUrl: './allocation-chart.component.html',
   styleUrl: './allocation-chart.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AllocationChartComponent {
   readonly dcaEngine = inject(DcaEngineService);

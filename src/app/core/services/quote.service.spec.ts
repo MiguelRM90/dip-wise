@@ -1,27 +1,30 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { UI_MESSAGES } from '../constants/ui-messages';
 import { Asset } from '../models/asset.model';
+import { QUOTE_PROVIDERS, QuoteProvider } from '../providers/quote-provider.model';
 import {
   formatCurrencySymbol,
   isNonEurCurrency,
   normalizeCurrencyCode,
   resolveAthPrice,
 } from '../utils/market-quote.utils';
+import { PORTFOLIO_STORAGE_KEY } from '../utils/storage-migration.utils';
+import { PortfolioStore } from './portfolio.store';
 import { QuoteService } from './quote.service';
-import { StorageService } from './storage.service';
 
 describe('QuoteService & market quote utils', () => {
   let service: QuoteService;
-  let storage: StorageService;
+  let store: PortfolioStore;
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [StorageService, QuoteService, provideHttpClient(), provideHttpClientTesting()],
+      providers: [PortfolioStore, QuoteService, provideHttpClient(), provideHttpClientTesting()],
     });
-    storage = TestBed.inject(StorageService);
+    store = TestBed.inject(PortfolioStore);
     service = TestBed.inject(QuoteService);
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -153,7 +156,7 @@ describe('QuoteService & market quote utils', () => {
 
       const result = await promise;
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Invalid market price');
+      expect(result.error).toBe(UI_MESSAGES.quotes.yahooInvalidPrice);
     });
 
     it('should filter malformed entries from searchYahooSymbols', async () => {
@@ -185,9 +188,9 @@ describe('QuoteService & market quote utils', () => {
 
   describe('Provider validation (F4, S2)', () => {
     it('should ignore Alpha Vantage daily high (03. high) and preserve manual ATH', async () => {
-      storage.updateSettings({
+      store.updateSettings({
         apiSettings: {
-          ...storage.settings().apiSettings,
+          ...store.settings().apiSettings,
           provider: 'alphavantage',
           apiKey: 'demo-key',
         },
@@ -203,7 +206,7 @@ describe('QuoteService & market quote utils', () => {
         currentPrice: 90,
         athPrice: 120,
       };
-      storage.assets.set([asset]);
+      store.assets.set([asset]);
 
       const promise = service.updateSingleAssetQuote(asset);
       const req = httpMock.expectOne((r) => r.url.includes('alphavantage.co'));
@@ -219,16 +222,16 @@ describe('QuoteService & market quote utils', () => {
       expect(result.ath).toBeUndefined();
       expect(result.athSource).toBe('none');
 
-      const stored = storage.assets()[0];
+      const stored = store.assets()[0];
       expect(stored.currentPrice).toBe(95.5);
       expect(stored.athPrice).toBe(120);
       expect(stored.statusMessage).toContain('ATH manual conservado');
     });
 
     it('should treat Alpha Vantage rate-limit Note as an error', async () => {
-      storage.updateSettings({
+      store.updateSettings({
         apiSettings: {
-          ...storage.settings().apiSettings,
+          ...store.settings().apiSettings,
           provider: 'alphavantage',
           apiKey: 'demo-key',
         },
@@ -244,9 +247,9 @@ describe('QuoteService & market quote utils', () => {
     });
 
     it('should reject corrupt ATH (< 0.5 * price) from custom proxy', async () => {
-      storage.updateSettings({
+      store.updateSettings({
         apiSettings: {
-          ...storage.settings().apiSettings,
+          ...store.settings().apiSettings,
           provider: 'custom_proxy',
           customProxyUrlTemplate: 'https://proxy.example.com/quote?ticker={ticker}',
         },
@@ -258,13 +261,13 @@ describe('QuoteService & market quote utils', () => {
 
       const result = await promise;
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Invalid ATH');
+      expect(result.error).toBe(UI_MESSAGES.quotes.invalidAth);
     });
 
     it('should reject non-finite or excessive prices from FMP', async () => {
-      storage.updateSettings({
+      store.updateSettings({
         apiSettings: {
-          ...storage.settings().apiSettings,
+          ...store.settings().apiSettings,
           provider: 'fmp',
           apiKey: 'demo-key',
         },
@@ -276,7 +279,7 @@ describe('QuoteService & market quote utils', () => {
 
       const result = await promise;
       expect(result.success).toBe(false);
-      expect(result.error).toContain('Invalid market price');
+      expect(result.error).toBe(UI_MESSAGES.quotes.invalidPrice);
     });
   });
 
@@ -285,9 +288,9 @@ describe('QuoteService & market quote utils', () => {
       const trickyKey = 'ab&cd=ef+gh#ij kl';
       const encoded = encodeURIComponent(trickyKey);
 
-      storage.updateSettings({
+      store.updateSettings({
         apiSettings: {
-          ...storage.settings().apiSettings,
+          ...store.settings().apiSettings,
           provider: 'alphavantage',
           apiKey: `  ${trickyKey}  `,
         },
@@ -300,9 +303,9 @@ describe('QuoteService & market quote utils', () => {
       avReq.flush({ 'Global Quote': { '05. price': '101.25' } });
       expect((await avPromise).success).toBe(true);
 
-      storage.updateSettings({
+      store.updateSettings({
         apiSettings: {
-          ...storage.settings().apiSettings,
+          ...store.settings().apiSettings,
           provider: 'fmp',
           apiKey: trickyKey,
         },
@@ -324,9 +327,9 @@ describe('QuoteService & market quote utils', () => {
       ];
 
       for (const template of invalidTemplates) {
-        storage.updateSettings({
+        store.updateSettings({
           apiSettings: {
-            ...storage.settings().apiSettings,
+            ...store.settings().apiSettings,
             provider: 'custom_proxy',
             customProxyUrlTemplate: template,
           },
@@ -339,9 +342,9 @@ describe('QuoteService & market quote utils', () => {
     });
 
     it('should replace all occurrences of {ticker} and {isin} in custom proxy templates', async () => {
-      storage.updateSettings({
+      store.updateSettings({
         apiSettings: {
-          ...storage.settings().apiSettings,
+          ...store.settings().apiSettings,
           provider: 'custom_proxy',
           customProxyUrlTemplate:
             'https://proxy.example.com/{ticker}?sym={ticker}&id={isin}&ref={isin}',
@@ -372,7 +375,7 @@ describe('QuoteService & market quote utils', () => {
         currentPrice: 0,
         athPrice: 0,
       });
-      storage.assets.set([frozenAsset]);
+      store.assets.set([frozenAsset]);
 
       const promise = service.updateSingleAssetQuote(frozenAsset);
 
@@ -398,14 +401,14 @@ describe('QuoteService & market quote utils', () => {
       const result = await promise;
       expect(result.success).toBe(true);
       expect(frozenAsset.ticker).toBe('');
-      expect(storage.assets()[0].ticker).toBe('IWDA.AS');
-      expect(storage.assets()[0].currency).toBe('EUR');
+      expect(store.assets()[0].ticker).toBe('IWDA.AS');
+      expect(store.assets()[0].currency).toBe('EUR');
     });
 
     it('should perform zero store writes when calling fetchQuote directly', async () => {
       TestBed.flushEffects();
-      const beforeRef = storage.assets();
-      const beforeStorage = localStorage.getItem('dipwise_assets');
+      const beforeRef = store.assets();
+      const beforeStorage = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
 
       const promise = service.fetchQuote('IWDA.AS');
       const req = httpMock.expectOne((r) => r.url.includes('IWDA.AS'));
@@ -424,8 +427,8 @@ describe('QuoteService & market quote utils', () => {
       TestBed.flushEffects();
 
       expect(result.success).toBe(true);
-      expect(storage.assets()).toBe(beforeRef);
-      expect(localStorage.getItem('dipwise_assets')).toBe(beforeStorage);
+      expect(store.assets()).toBe(beforeRef);
+      expect(localStorage.getItem(PORTFOLIO_STORAGE_KEY)).toBe(beforeStorage);
     });
 
     it('should ignore stale in-flight quote response when ticker changed concurrently', async () => {
@@ -440,11 +443,11 @@ describe('QuoteService & market quote utils', () => {
         athPrice: 110,
         currency: 'EUR',
       };
-      storage.assets.set([original]);
+      store.assets.set([original]);
 
       const promise = service.updateSingleAssetQuote(original);
 
-      storage.saveAsset({
+      store.saveAsset({
         ...original,
         ticker: 'NEW.DE',
         currentPrice: 50,
@@ -466,7 +469,7 @@ describe('QuoteService & market quote utils', () => {
 
       await promise;
 
-      const stored = storage.assets()[0];
+      const stored = store.assets()[0];
       expect(stored.ticker).toBe('NEW.DE');
       expect(stored.currentPrice).toBe(50);
       expect(stored.athPrice).toBe(55);
@@ -484,7 +487,7 @@ describe('QuoteService & market quote utils', () => {
         currentPrice: 100,
         athPrice: 100,
       }));
-      storage.assets.set(assets);
+      store.assets.set(assets);
 
       const syncPromise = service.updateAllQuotes();
       expect(service.isUpdating()).toBe(true);
@@ -523,6 +526,42 @@ describe('QuoteService & market quote utils', () => {
       expect(service.isUpdating()).toBe(false);
       expect(summary.successCount).toBe(4);
       expect(summary.failureCount).toBe(3);
+    });
+  });
+
+  describe('QuoteProvider strategy delegation (A5)', () => {
+    it('should delegate fetchQuote to the injected QUOTE_PROVIDERS strategy without switching', async () => {
+      const fakeYahoo: QuoteProvider = {
+        type: 'yahoo_cors',
+        fetchQuote: vi.fn().mockResolvedValue({
+          isin: 'IE00B4L5Y983',
+          ticker: 'IWDA.AS',
+          price: 123.45,
+          ath: 130,
+          athSource: 'all_time',
+          currency: 'EUR',
+          success: true,
+        }),
+      };
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          PortfolioStore,
+          QuoteService,
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: QUOTE_PROVIDERS, useValue: [fakeYahoo] },
+        ],
+      });
+
+      const strategyService = TestBed.inject(QuoteService);
+      const result = await strategyService.fetchQuote('IWDA.AS', 'IE00B4L5Y983');
+
+      expect(fakeYahoo.fetchQuote).toHaveBeenCalledTimes(1);
+      expect(result.success).toBe(true);
+      expect(result.price).toBe(123.45);
+      httpMock = TestBed.inject(HttpTestingController);
     });
   });
 });
