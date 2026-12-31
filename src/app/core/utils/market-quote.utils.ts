@@ -110,6 +110,60 @@ export function sanitizeProviderText(raw: unknown, maxLength = 160): string | un
   return trimmed.slice(0, maxLength);
 }
 
+export function validateHttpsUrl(
+  rawUrl: string,
+): { valid: true; url: string } | { valid: false; error: string } {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return { valid: false, error: 'URL must use HTTPS (https://)' };
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { valid: false, error: 'Invalid HTTPS URL' };
+  }
+
+  if (parsed.protocol !== 'https:') {
+    return { valid: false, error: 'URL must use HTTPS (https://)' };
+  }
+
+  if (!parsed.hostname || parsed.username || parsed.password) {
+    return { valid: false, error: 'Invalid HTTPS URL' };
+  }
+
+  return { valid: true, url: parsed.toString() };
+}
+
+export function buildCustomProxyUrl(
+  urlTemplate: string,
+  ticker: string,
+  isin: string,
+): { valid: true; url: string } | { valid: false; error: string } {
+  const trimmed = urlTemplate.trim();
+  if (!trimmed) {
+    return { valid: false, error: 'Custom Proxy URL template missing in Settings' };
+  }
+
+  const substituted = trimmed
+    .replaceAll('{ticker}', encodeURIComponent(ticker))
+    .replaceAll('{isin}', encodeURIComponent(isin));
+
+  const validated = validateHttpsUrl(substituted);
+  if (!validated.valid) {
+    return {
+      valid: false,
+      error:
+        validated.error === 'URL must use HTTPS (https://)'
+          ? 'Custom proxy URL must use HTTPS (https://)'
+          : 'Invalid Custom Proxy URL template',
+    };
+  }
+
+  return validated;
+}
+
 export async function settleWithConcurrency<T, R>(
   items: readonly T[],
   concurrency: number,

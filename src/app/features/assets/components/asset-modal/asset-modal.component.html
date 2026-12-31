@@ -87,6 +87,11 @@
                 }
               </button>
             </div>
+            @if (getIsinValidationError(); as isinError) {
+              <p class="text-[10px] text-rose-600 dark:text-rose-400 mt-1 font-medium">
+                {{ isinError }}
+              </p>
+            }
           </div>
 
           <!-- Ticker -->

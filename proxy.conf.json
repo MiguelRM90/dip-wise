@@ -1,7 +1,7 @@
 {
   "/api/yahoo/search": {
     "target": "https://query2.finance.yahoo.com",
-    "secure": false,
+    "secure": true,
     "changeOrigin": true,
     "pathRewrite": {
       "^/api/yahoo/search": "/v1/finance/search"
@@ -12,7 +12,7 @@
   },
   "/api/yahoo/chart": {
     "target": "https://query1.finance.yahoo.com",
-    "secure": false,
+    "secure": true,
     "changeOrigin": true,
     "pathRewrite": {
       "^/api/yahoo/chart": "/v8/finance/chart"

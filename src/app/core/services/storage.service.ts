@@ -7,6 +7,12 @@ import {
 } from '../models/portfolio.model';
 import { QuoteFetchResult } from '../models/quote.model';
 import { resolveAthPrice } from '../utils/market-quote.utils';
+import {
+  CURRENT_BACKUP_VERSION,
+  parseBackupJson,
+  parseStoredAssets,
+  parseStoredSettings,
+} from '../utils/storage-validation.utils';
 
 const ASSETS_STORAGE_KEY = 'dipwise_assets';
 const SETTINGS_STORAGE_KEY = 'dipwise_portfolio_settings';
@@ -16,6 +22,10 @@ export interface BackupData {
   exportedAt: string;
   settings: PortfolioSettings;
   assets: Asset[];
+}
+
+export interface BackupExportOptions {
+  includeApiKey?: boolean;
 }
 
 @Injectable({
@@ -41,9 +51,9 @@ export class StorageService {
     try {
       const raw = localStorage.getItem(ASSETS_STORAGE_KEY);
       if (raw !== null) {
-        const parsed: unknown = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return parsed as Asset[];
+        const parsed = parseStoredAssets(raw);
+        if (parsed !== null) {
+          return parsed;
         }
       }
     } catch {
@@ -55,17 +65,10 @@ export class StorageService {
   private loadSettingsFromStorage(): PortfolioSettings {
     try {
       const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.totalBudget === 'number') {
-          return {
-            ...DEFAULT_PORTFOLIO_SETTINGS,
-            ...parsed,
-            apiSettings: {
-              ...DEFAULT_PORTFOLIO_SETTINGS.apiSettings,
-              ...(parsed.apiSettings || {}),
-            },
-          };
+      if (raw !== null) {
+        const parsed = parseStoredSettings(raw);
+        if (parsed !== null) {
+          return parsed;
         }
       }
     } catch {
@@ -225,13 +228,22 @@ export class StorageService {
     }));
   }
 
-  exportBackup(): void {
-    const backup: BackupData = {
-      version: 1,
+  buildBackupData(options?: BackupExportOptions): BackupData {
+    const clonedSettings = structuredClone(this.settings());
+    if (!options?.includeApiKey) {
+      clonedSettings.apiSettings.apiKey = '';
+    }
+
+    return {
+      version: CURRENT_BACKUP_VERSION,
       exportedAt: new Date().toISOString(),
-      settings: this.settings(),
-      assets: this.assets(),
+      settings: clonedSettings,
+      assets: structuredClone(this.assets()),
     };
+  }
+
+  exportBackup(options?: BackupExportOptions): BackupData {
+    const backup = this.buildBackupData(options);
 
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
       type: 'application/json',
@@ -242,40 +254,26 @@ export class StorageService {
     link.download = `dipwise-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
+
+    return backup;
   }
 
   importBackup(jsonString: string): { success: boolean; message: string } {
-    try {
-      const data = JSON.parse(jsonString) as BackupData;
-      if (!data || !Array.isArray(data.assets) || !data.settings) {
-        return {
-          success: false,
-          message: 'Invalid backup structure: missing assets or settings.',
-        };
-      }
-
-      this.settings.set({
-        ...DEFAULT_PORTFOLIO_SETTINGS,
-        ...data.settings,
-        apiSettings: {
-          ...DEFAULT_PORTFOLIO_SETTINGS.apiSettings,
-          ...(data.settings.apiSettings || {}),
-        },
-      });
-
-      this.assets.set(data.assets);
-
-      return {
-        success: true,
-        message: `Successfully restored ${data.assets.length} assets and portfolio settings.`,
-      };
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown parsing error';
+    const parsed = parseBackupJson(jsonString);
+    if (!parsed.valid) {
       return {
         success: false,
-        message: `Error importing backup: ${errorMessage}`,
+        message: parsed.message,
       };
     }
+
+    this.settings.set(parsed.data.settings);
+    this.assets.set(parsed.data.assets);
+
+    return {
+      success: true,
+      message: `Se han restaurado ${parsed.data.assets.length} activos y la configuración de la cartera.`,
+    };
   }
 
   resetToDefaults(): void {

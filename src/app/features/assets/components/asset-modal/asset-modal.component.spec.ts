@@ -139,4 +139,29 @@ describe('AssetModalComponent', () => {
     expect(component.formCurrentPrice).toBe(98);
     expect(component.formAthPrice).toBe(140);
   });
+
+  it('should reject invalid ISIN format and wrong ISO 6166 check digit on submit and fetch (F12)', async () => {
+    const quoteService = TestBed.inject(QuoteService);
+    const resolveSpy = vi.spyOn(quoteService, 'resolveTickerFromIsin');
+    const initialCount = storage.assets().length;
+
+    component.formIsin = 'IE00B4L5Y984';
+    component.formTicker = 'TEST.AS';
+    component.formName = 'Invalid Checksum ETF';
+
+    await component.fetchByIsin();
+    expect(resolveSpy).not.toHaveBeenCalled();
+    expect(toastMock.error).toHaveBeenCalledWith('ISIN inválido', expect.stringContaining('ISO 6166'));
+
+    toastMock.error.mockClear();
+    component.onSubmit();
+    expect(storage.assets().length).toBe(initialCount);
+    expect(toastMock.error).toHaveBeenCalledWith('ISIN inválido', expect.stringContaining('ISO 6166'));
+
+    toastMock.error.mockClear();
+    component.formIsin = '1234';
+    component.onSubmit();
+    expect(storage.assets().length).toBe(initialCount);
+    expect(toastMock.error).toHaveBeenCalledWith('ISIN inválido', expect.stringContaining('12 caracteres'));
+  });
 });

@@ -10,10 +10,12 @@ import {
   YahooSearchResponse,
 } from '../models/quote.model';
 import {
+  buildCustomProxyUrl,
   isValidPositivePrice,
   normalizeCurrencyCode,
   sanitizeProviderText,
   settleWithConcurrency,
+  validateHttpsUrl,
   validateQuoteNumbers,
 } from '../utils/market-quote.utils';
 import { StorageService } from './storage.service';
@@ -34,7 +36,19 @@ export class QuoteService {
   private readonly storage = inject(StorageService);
 
   readonly isUpdating = signal<boolean>(false);
-  readonly lastSyncTimestamp = signal<string | null>(localStorage.getItem('dipwise_last_sync'));
+  readonly lastSyncTimestamp = signal<string | null>(this.loadLastSyncTimestamp());
+
+  private loadLastSyncTimestamp(): string | null {
+    try {
+      const raw = localStorage.getItem('dipwise_last_sync');
+      if (typeof raw === 'string' && raw.length <= 64 && !Number.isNaN(Date.parse(raw))) {
+        return raw;
+      }
+    } catch {
+      // Storage access unavailable
+    }
+    return null;
+  }
 
   /**
    * Refreshes market quotes for all assets in the portfolio with bounded concurrency
@@ -174,9 +188,9 @@ export class QuoteService {
     if (!cleanQuery) return [];
 
     const proxyBase = this.storage.settings().apiSettings.corsProxyUrl;
-    const requestUrl = this.getYahooSearchUrl(cleanQuery, proxyBase);
 
     try {
+      const requestUrl = this.getYahooSearchUrl(cleanQuery, proxyBase);
       const response = await firstValueFrom(
         this.http.get<YahooSearchResponse>(requestUrl).pipe(timeout(10000)),
       );
@@ -366,7 +380,8 @@ export class QuoteService {
     isin: string,
     apiKey: string,
   ): Promise<QuoteFetchResult> {
-    if (!apiKey) {
+    const cleanKey = apiKey.trim();
+    if (!cleanKey) {
       return {
         isin,
         ticker,
@@ -382,7 +397,7 @@ export class QuoteService {
       currency?: unknown;
     }
 
-    const url = `https://financialmodelingprep.com/api/v3/quote/${encodeURIComponent(ticker)}?apikey=${apiKey}`;
+    const url = `https://financialmodelingprep.com/api/v3/quote/${encodeURIComponent(ticker)}?apikey=${encodeURIComponent(cleanKey)}`;
     const data = await firstValueFrom(this.http.get<FmpItem[]>(url).pipe(timeout(10000)));
 
     if (!Array.isArray(data) || data.length === 0 || data[0] === null || typeof data[0] !== 'object') {
@@ -422,7 +437,8 @@ export class QuoteService {
     isin: string,
     apiKey: string,
   ): Promise<QuoteFetchResult> {
-    if (!apiKey) {
+    const cleanKey = apiKey.trim();
+    if (!cleanKey) {
       return {
         isin,
         ticker,
@@ -440,7 +456,7 @@ export class QuoteService {
       'Error Message'?: unknown;
     }
 
-    const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${apiKey}`;
+    const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(ticker)}&apikey=${encodeURIComponent(cleanKey)}`;
     const data = await firstValueFrom(this.http.get<AvResponse>(url).pipe(timeout(10000)));
 
     if (!data || typeof data !== 'object') {
@@ -502,18 +518,15 @@ export class QuoteService {
     isin: string,
     urlTemplate: string,
   ): Promise<QuoteFetchResult> {
-    if (!urlTemplate) {
+    const built = buildCustomProxyUrl(urlTemplate, ticker, isin);
+    if (!built.valid) {
       return {
         isin,
         ticker,
         success: false,
-        error: 'Custom Proxy URL template missing in Settings',
+        error: built.error,
       };
     }
-
-    const finalUrl = urlTemplate
-      .replace('{ticker}', encodeURIComponent(ticker))
-      .replace('{isin}', encodeURIComponent(isin));
 
     interface GenericQuote {
       price?: unknown;
@@ -522,7 +535,7 @@ export class QuoteService {
       currency?: unknown;
     }
 
-    const data = await firstValueFrom(this.http.get<GenericQuote>(finalUrl).pipe(timeout(10000)));
+    const data = await firstValueFrom(this.http.get<GenericQuote>(built.url).pipe(timeout(10000)));
 
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return {
@@ -556,30 +569,44 @@ export class QuoteService {
   }
 
   private getYahooSearchUrl(cleanQuery: string, proxyBase?: string): string {
+    const trimmedProxy = proxyBase?.trim() ?? '';
     const isLocalhost =
       typeof window !== 'undefined' &&
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-    if (isLocalhost && (!proxyBase || proxyBase.includes('allorigins.win'))) {
+    if (isLocalhost && (!trimmedProxy || trimmedProxy.includes('allorigins.win'))) {
       return `/api/yahoo/search?q=${encodeURIComponent(cleanQuery)}&quotesCount=6&newsCount=0`;
     }
 
     const targetUrl = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(cleanQuery)}&quotesCount=6&newsCount=0`;
-    const base = proxyBase || 'https://api.allorigins.win/raw?url=';
+    const base = this.resolveCorsProxyBase(trimmedProxy);
     return `${base}${encodeURIComponent(targetUrl)}`;
   }
 
   private getYahooChartUrl(ticker: string, proxyBase?: string): string {
+    const trimmedProxy = proxyBase?.trim() ?? '';
     const isLocalhost =
       typeof window !== 'undefined' &&
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-    if (isLocalhost && (!proxyBase || proxyBase.includes('allorigins.win'))) {
+    if (isLocalhost && (!trimmedProxy || trimmedProxy.includes('allorigins.win'))) {
       return `/api/yahoo/chart/${encodeURIComponent(ticker)}?interval=1mo&range=max`;
     }
 
     const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1mo&range=max`;
-    const base = proxyBase || 'https://api.allorigins.win/raw?url=';
+    const base = this.resolveCorsProxyBase(trimmedProxy);
     return `${base}${encodeURIComponent(targetUrl)}`;
+  }
+
+  private resolveCorsProxyBase(trimmedProxy: string): string {
+    if (!trimmedProxy) {
+      return 'https://api.allorigins.win/raw?url=';
+    }
+
+    const validated = validateHttpsUrl(trimmedProxy);
+    if (!validated.valid) {
+      throw new Error('CORS proxy URL must use HTTPS (https://)');
+    }
+    return trimmedProxy;
   }
 }

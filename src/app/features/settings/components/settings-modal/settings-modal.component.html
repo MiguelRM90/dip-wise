@@ -102,9 +102,9 @@
               </label>
               <div class="relative">
                 <input
-                  type="number"
-                  step="10"
-                  min="10"
+                  type="text"
+                  appDecimalInput
+                  name="totalBudget"
                   [(ngModel)]="settings.totalBudget"
                   class="w-full px-3 py-2 text-sm font-bold rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
                 />
@@ -120,7 +120,9 @@
                 class="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between"
               >
                 <span>Reparto por Clases de Activos</span>
-                <span class="text-sky-700 dark:text-sky-400 font-semibold">Total: 100%</span>
+                <span class="text-sky-700 dark:text-sky-400 font-semibold"
+                  >Total: {{ classSplitSum() }}%</span
+                >
               </div>
 
               <div class="grid grid-cols-2 gap-4">
@@ -129,9 +131,9 @@
                     % Renta Variable (RV)
                   </label>
                   <input
-                    type="number"
-                    min="0"
-                    max="100"
+                    type="text"
+                    appDecimalInput
+                    name="equityPercentage"
                     [(ngModel)]="settings.equityPercentage"
                     (ngModelChange)="onEquityPercentageChange($event)"
                     class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
@@ -143,9 +145,9 @@
                     % Oro / Activo Refugio
                   </label>
                   <input
-                    type="number"
-                    min="0"
-                    max="100"
+                    type="text"
+                    appDecimalInput
+                    name="safeHavenPercentage"
                     [(ngModel)]="settings.safeHavenPercentage"
                     (ngModelChange)="onSafeHavenPercentageChange($event)"
                     class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
@@ -162,7 +164,10 @@
                 class="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between"
               >
                 <span>Subdivisión de la Renta Variable</span>
-                <span class="text-indigo-600 dark:text-indigo-400 font-semibold">50% Fija + 50% ATH</span>
+                <span class="text-indigo-600 dark:text-indigo-400 font-semibold"
+                  >{{ settings.equityFixedBaseRatio }}% Fija +
+                  {{ settings.equityDynamicRatio }}% ATH</span
+                >
               </div>
 
               <div class="grid grid-cols-2 gap-4">
@@ -171,13 +176,11 @@
                     % Base Fija Estratégica
                   </label>
                   <input
-                    type="number"
-                    min="0"
-                    max="100"
+                    type="text"
+                    appDecimalInput
+                    name="equityFixedBaseRatio"
                     [(ngModel)]="settings.equityFixedBaseRatio"
-                    (ngModelChange)="
-                      settings.equityDynamicRatio = 100 - settings.equityFixedBaseRatio
-                    "
+                    (ngModelChange)="onFixedBaseRatioChange($event)"
                     class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                   />
                 </div>
@@ -187,13 +190,11 @@
                     % Bolsa Dinámica Extra (ATH)
                   </label>
                   <input
-                    type="number"
-                    min="0"
-                    max="100"
+                    type="text"
+                    appDecimalInput
+                    name="equityDynamicRatio"
                     [(ngModel)]="settings.equityDynamicRatio"
-                    (ngModelChange)="
-                      settings.equityFixedBaseRatio = 100 - settings.equityDynamicRatio
-                    "
+                    (ngModelChange)="onDynamicRatioChange($event)"
                     class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                   />
                 </div>
@@ -339,7 +340,9 @@
                   class="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                 />
                 <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                  Se almacena de forma 100% segura únicamente en tu navegador (localStorage).
+                  Se guarda sin cifrar en el almacenamiento local de este navegador
+                  (<code>localStorage</code>) y se envía como parámetro HTTPS al proveedor. Usa
+                  claves gratuitas o con permisos limitados y evita equipos compartidos.
                 </p>
               </div>
             }
@@ -356,8 +359,9 @@
                   class="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none transition-colors"
                 />
                 <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                  Usa <code>&#123;ticker&#125;</code> e <code>&#123;isin&#125;</code> como
-                  variables.
+                  Requiere <code>https://</code>. Todas las apariciones de
+                  <code>&#123;ticker&#125;</code> e <code>&#123;isin&#125;</code> se reemplazan
+                  automáticamente con codificación de URL.
                 </p>
               </div>
             }
@@ -377,6 +381,25 @@
                 Exporta o restaura tus fondos, ponderaciones y configuración sin
                 depender de ningún servidor.
               </p>
+
+              <div
+                class="mb-3 p-3 rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50 dark:bg-amber-950/40 space-y-2"
+              >
+                <label class="backup-option text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="includeApiKeyInBackup"
+                    name="includeApiKeyInBackup"
+                    class="backup-checkbox"
+                  />
+                  <span>Incluir clave de API (API Key) en la copia exportada</span>
+                </label>
+                <p class="text-[11px] text-amber-800 dark:text-amber-200">
+                  ⚠️ Riesgo de seguridad: el archivo JSON se exporta sin cifrar. Si activas esta
+                  casilla, cualquier persona o servicio con acceso al archivo podrá ver y utilizar
+                  tu API Key. No compartas ni subas esa copia a repositorios.
+                </p>
+              </div>
 
               <div class="flex flex-wrap gap-2">
                 <button

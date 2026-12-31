@@ -280,6 +280,86 @@ describe('QuoteService & market quote utils', () => {
     });
   });
 
+  describe('API key encoding & custom proxy hardening (S4, S5)', () => {
+    it('should URL-encode special characters in Alpha Vantage and FMP API keys', async () => {
+      const trickyKey = 'ab&cd=ef+gh#ij kl';
+      const encoded = encodeURIComponent(trickyKey);
+
+      storage.updateSettings({
+        apiSettings: {
+          ...storage.settings().apiSettings,
+          provider: 'alphavantage',
+          apiKey: `  ${trickyKey}  `,
+        },
+      });
+
+      const avPromise = service.fetchQuote('IWDA.AS');
+      const avReq = httpMock.expectOne(
+        `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=IWDA.AS&apikey=${encoded}`,
+      );
+      avReq.flush({ 'Global Quote': { '05. price': '101.25' } });
+      expect((await avPromise).success).toBe(true);
+
+      storage.updateSettings({
+        apiSettings: {
+          ...storage.settings().apiSettings,
+          provider: 'fmp',
+          apiKey: trickyKey,
+        },
+      });
+
+      const fmpPromise = service.fetchQuote('IWDA.AS');
+      const fmpReq = httpMock.expectOne(
+        `https://financialmodelingprep.com/api/v3/quote/IWDA.AS?apikey=${encoded}`,
+      );
+      fmpReq.flush([{ price: 101.25, yearHigh: 120 }]);
+      expect((await fmpPromise).success).toBe(true);
+    });
+
+    it('should reject non-HTTPS, relative, or credentialed custom proxy URLs without sending requests', async () => {
+      const invalidTemplates = [
+        'http://proxy.example.com/quote?ticker={ticker}',
+        '/api/custom?ticker={ticker}',
+        'https://user:pass@proxy.example.com/quote?ticker={ticker}',
+      ];
+
+      for (const template of invalidTemplates) {
+        storage.updateSettings({
+          apiSettings: {
+            ...storage.settings().apiSettings,
+            provider: 'custom_proxy',
+            customProxyUrlTemplate: template,
+          },
+        });
+
+        const result = await service.fetchQuote('IWDA.AS', 'IE00B4L5Y983');
+        expect(result.success).toBe(false);
+        expect(result.error).toBeDefined();
+      }
+    });
+
+    it('should replace all occurrences of {ticker} and {isin} in custom proxy templates', async () => {
+      storage.updateSettings({
+        apiSettings: {
+          ...storage.settings().apiSettings,
+          provider: 'custom_proxy',
+          customProxyUrlTemplate:
+            'https://proxy.example.com/{ticker}?sym={ticker}&id={isin}&ref={isin}',
+        },
+      });
+
+      const promise = service.fetchQuote('IWDA.AS', 'IE00B4L5Y983');
+      const req = httpMock.expectOne(
+        'https://proxy.example.com/IWDA.AS?sym=IWDA.AS&id=IE00B4L5Y983&ref=IE00B4L5Y983',
+      );
+      req.flush({ price: 102.5, ath: 110, currency: 'EUR' });
+
+      const result = await promise;
+      expect(result.success).toBe(true);
+      expect(result.price).toBe(102.5);
+    });
+  });
+
   describe('Immutability, side-effect-free fetch & concurrency (F8, F9, F10)', () => {
     it('should not mutate frozen asset objects when resolving an empty ticker from ISIN', async () => {
       const frozenAsset = Object.freeze<Asset>({

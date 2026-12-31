@@ -1,0 +1,14 @@
+.backup-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.backup-checkbox {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+  accent-color: var(--pwa-brand-500, #0284c7);
+  flex-shrink: 0;
+}

@@ -11,6 +11,7 @@ import {
   formatCurrencySymbol,
   isNonEurCurrency,
   resolveAthPrice,
+  validateIsin,
 } from '../../../../core';
 import { DecimalInputDirective } from '../../../../shared';
 
@@ -84,6 +85,14 @@ export class AssetModalComponent {
     return isNonEurCurrency(this.formCurrency);
   }
 
+  getIsinValidationError(): string | null {
+    if (!this.formIsin.trim()) {
+      return null;
+    }
+    const check = validateIsin(this.formIsin);
+    return check.valid ? null : check.message;
+  }
+
   onTickerInputChange(value: string): void {
     this.formTicker = value;
     const normalizedNext = value.trim().toUpperCase();
@@ -120,12 +129,18 @@ export class AssetModalComponent {
   }
 
   async fetchByIsin(): Promise<void> {
-    const isin = this.formIsin.trim().toUpperCase();
-    if (!isin) {
+    if (!this.formIsin.trim()) {
       this.toast.warning('Código ISIN requerido', 'Introduce un código ISIN para buscar.');
       return;
     }
 
+    const isinCheck = validateIsin(this.formIsin);
+    if (!isinCheck.valid) {
+      this.toast.error('ISIN inválido', isinCheck.message);
+      return;
+    }
+
+    const isin = isinCheck.isin;
     this.isFetchingQuote.set(true);
 
     try {
@@ -254,7 +269,13 @@ export class AssetModalComponent {
       return;
     }
 
-    const normalizedIsin = this.formIsin.trim().toUpperCase();
+    const isinCheck = validateIsin(this.formIsin);
+    if (!isinCheck.valid) {
+      this.toast.error('ISIN inválido', isinCheck.message);
+      return;
+    }
+
+    const normalizedIsin = isinCheck.isin;
     const editingId = this.editingAsset()?.id;
     const duplicateAsset = this.storage
       .assets()
