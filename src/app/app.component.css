@@ -1,0 +1,21 @@
+.explainer-heading {
+  margin: 0;
+}
+
+.explainer-toggle {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.explainer-toggle:hover .explainer-toggle__cta {
+  text-decoration: underline;
+}
+
+.explainer-toggle:focus-visible {
+  outline: 2px solid var(--pwa-brand-500, #0284c7);
+  outline-offset: 4px;
+  border-radius: var(--pwa-radius-sm, 8px);
+}

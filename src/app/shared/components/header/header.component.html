@@ -23,10 +23,8 @@
               [ngClass]="pwaService.isOnline() ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
               [title]="pwaService.isOnline() ? statusLabels.online : statusLabels.offline"
             ></span>
-            <span
-              class="hidden sm:inline-flex text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-300/40 dark:border-sky-700/50 whitespace-nowrap shrink-0"
-            >
-              DCA Táctico ATH
+            <span class="hidden sm:inline-flex shrink-0">
+              <pwa-badge variant="info" label="DCA Táctico ATH"></pwa-badge>
             </span>
           </div>
           <p class="text-xs text-slate-600 dark:text-slate-400 hidden sm:block truncate">
@@ -38,19 +36,13 @@
       <!-- Actions -->
       <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         <!-- Online / Offline indicator (desktop/tablet) -->
-        <div
-          class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border shrink-0"
-          [ngClass]="
-            pwaService.isOnline()
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60'
-              : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60'
-          "
-        >
-          <span
-            class="w-2 h-2 rounded-full"
-            [ngClass]="pwaService.isOnline() ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
-          ></span>
-          {{ pwaService.isOnline() ? statusLabels.online : statusLabels.offline }}
+        <div class="hidden md:flex shrink-0">
+          <pwa-badge
+            [variant]="pwaService.isOnline() ? 'success' : 'danger'"
+            [label]="pwaService.isOnline() ? statusLabels.online : statusLabels.offline"
+            [showDot]="true"
+            [pulseDot]="pwaService.isOnline()"
+          ></pwa-badge>
         </div>
 
         <!-- Install PWA button -->

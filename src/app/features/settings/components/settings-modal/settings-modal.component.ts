@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PwaModalComponent } from 'pwa-ui-core/components';
 import { PwaToastService } from 'pwa-ui-core/services';
 import {
   BackupService,
@@ -22,13 +23,13 @@ import {
   UI_MESSAGES,
   validatePortfolioSettingsDraft,
 } from '../../../../core';
-import { DecimalInputDirective } from '../../../../shared';
+import { DecimalInputDirective, FocusTrapDirective } from '../../../../shared';
 
 const roundPercentage = (value: number): number => Math.round(value * 100) / 100;
 
 @Component({
   selector: 'app-settings-modal',
-  imports: [NgClass, FormsModule, DecimalInputDirective],
+  imports: [NgClass, FormsModule, DecimalInputDirective, FocusTrapDirective, PwaModalComponent],
   templateUrl: './settings-modal.component.html',
   styleUrl: './settings-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

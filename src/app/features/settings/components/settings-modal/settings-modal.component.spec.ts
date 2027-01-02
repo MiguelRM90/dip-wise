@@ -150,4 +150,46 @@ describe('SettingsModalComponent', () => {
       expect.stringContaining('512 KB'),
     );
   });
+
+  it('should render PwaModalComponent dialog semantics, discard draft on Escape, and skip hidden file input in focus trap (A6)', async () => {
+    const closeSpy = vi.fn();
+    component.close.subscribe(closeSpy);
+
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement | null;
+    expect(dialog).toBeTruthy();
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(dialog?.getAttribute('aria-label')).toBe('Configuración del Sistema');
+
+    const labels = Array.from(
+      fixture.nativeElement.querySelectorAll('label[for]'),
+    ) as HTMLLabelElement[];
+    expect(labels.length).toBeGreaterThanOrEqual(5);
+    for (const label of labels) {
+      const targetId = label.getAttribute('for')!;
+      expect(fixture.nativeElement.querySelector(`#${targetId}`)).toBeTruthy();
+    }
+
+    component.activeTab.set('backup');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const fileInput = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+    const footerSaveBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('.pwa-modal__footer button'),
+    ).at(-1) as HTMLButtonElement;
+    const closeBtn = dialog?.querySelector('.pwa-modal__header button') as HTMLButtonElement;
+
+    footerSaveBtn.focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }));
+    expect(document.activeElement).toBe(closeBtn);
+    expect(document.activeElement).not.toBe(fileInput);
+
+    const originalApiKey = store.settings().apiSettings.apiKey;
+    component.onApiKeyChange('unsaved-escape-key');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    expect(store.settings().apiSettings.apiKey).toBe(originalApiKey);
+    expect(component.settings().apiSettings.apiKey).toBe(originalApiKey);
+  });
 });

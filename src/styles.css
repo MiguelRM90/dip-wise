@@ -705,3 +705,25 @@ svg.w-full { width: 100%; }
   .lg\:col-span-2 { grid-column: span 2 / span 2; }
   .lg\:px-8 { padding-left: 2rem; padding-right: 2rem; }
 }
+
+/* Accessible Tooltip Overlay (U5) */
+.app-tooltip {
+  position: fixed;
+  z-index: 70;
+  max-width: min(22rem, calc(100vw - 1rem));
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--pwa-radius-sm);
+  background-color: var(--pwa-slate-900);
+  color: var(--pwa-slate-50);
+  border: 1px solid var(--pwa-slate-700);
+  box-shadow: var(--pwa-shadow-md);
+  font-size: var(--pwa-text-2xs);
+  font-weight: 600;
+  line-height: 1.35;
+  pointer-events: auto;
+  word-break: break-word;
+}
+
+.app-tooltip[hidden] {
+  display: none !important;
+}

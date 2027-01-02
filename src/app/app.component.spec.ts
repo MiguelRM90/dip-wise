@@ -41,4 +41,48 @@ describe('AppComponent', () => {
     app.closeAssetModal();
     expect(app.isAssetModalOpen()).toBe(false);
   });
+
+  it('should not lock viewport zoom in index.html (U1)', async () => {
+    const fsModuleName = 'node:fs';
+    const fsModule = (await import(/* @vite-ignore */ fsModuleName)) as {
+      readFileSync: (path: string, encoding: string) => string;
+    };
+    const indexHtml = fsModule.readFileSync('src/index.html', 'utf8');
+    const viewportMatch = indexHtml.match(/<meta\s+name="viewport"\s+content="([^"]+)"\s*\/?>/i);
+    expect(viewportMatch).toBeTruthy();
+    const content = viewportMatch![1];
+    expect(content).toContain('width=device-width, initial-scale=1');
+    expect(content).not.toContain('maximum-scale');
+    expect(content).not.toContain('user-scalable=no');
+  });
+
+  it('should render explainer toggle as an accessible button with aria-expanded and aria-controls (U2)', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const toggleBtn = fixture.nativeElement.querySelector(
+      'button.explainer-toggle',
+    ) as HTMLButtonElement | null;
+    expect(toggleBtn).toBeTruthy();
+    expect(toggleBtn?.getAttribute('type')).toBe('button');
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('false');
+    expect(toggleBtn?.getAttribute('aria-controls')).toBe('strategy-explainer-panel');
+    expect(fixture.nativeElement.querySelector('#strategy-explainer-panel')).toBeNull();
+
+    toggleBtn?.click();
+    fixture.detectChanges();
+
+    expect(toggleBtn?.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#strategy-explainer-panel')).toBeTruthy();
+  });
+
+  it('should show app version in footer without development deployment text (U4)', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const footer = fixture.nativeElement.querySelector('footer') as HTMLElement | null;
+    expect(footer).toBeTruthy();
+    expect(footer?.textContent).toContain(`v${fixture.componentInstance.appVersion}`);
+    expect(footer?.textContent).not.toContain('Listo para despliegue en GitHub Pages');
+  });
 });

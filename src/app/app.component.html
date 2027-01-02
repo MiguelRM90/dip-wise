@@ -1,6 +1,7 @@
 <div
   class="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors"
 >
+  <div class="min-h-screen flex flex-col flex-1" [inert]="isAnyModalOpen()">
   <!-- Application Header -->
   <app-header
     (openAddAsset)="openAddAssetModal()"
@@ -34,35 +35,46 @@
     <section
       class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm p-5 transition-all"
     >
-      <div
-        class="flex items-center justify-between cursor-pointer select-none"
-        (click)="showStrategyExplainer.set(!showStrategyExplainer())"
-      >
-        <div class="flex items-center gap-2.5">
-          <span class="p-1.5 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-400">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          </span>
-          <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">
-            Metodología Financiera & Algoritmo de Asignación Táctica ATH
-          </h3>
-        </div>
+      <h3 class="explainer-heading">
         <button
           type="button"
-          class="text-xs text-sky-700 dark:text-sky-400 font-semibold hover:underline"
+          class="explainer-toggle w-full flex items-center justify-between gap-3 text-left cursor-pointer select-none"
+          [attr.aria-expanded]="showStrategyExplainer()"
+          aria-controls="strategy-explainer-panel"
+          (click)="toggleStrategyExplainer()"
         >
-          {{ showStrategyExplainer() ? 'Ocultar detalles ▲' : 'Ver algoritmo ▼' }}
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span
+              class="p-1.5 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-400 shrink-0"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+            </span>
+            <span class="text-sm font-bold text-slate-800 dark:text-slate-200">
+              Metodología Financiera & Algoritmo de Asignación Táctica ATH
+            </span>
+          </span>
+          <span class="explainer-toggle__cta text-xs text-sky-700 dark:text-sky-400 font-semibold shrink-0">
+            {{ showStrategyExplainer() ? 'Ocultar detalles ▲' : 'Ver algoritmo ▼' }}
+          </span>
         </button>
-      </div>
+      </h3>
 
       @if (showStrategyExplainer()) {
         <div
+          id="strategy-explainer-panel"
           class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 space-y-4"
         >
           <p>
@@ -81,10 +93,10 @@
                 <tr
                   class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] border-b border-slate-200 dark:border-slate-800"
                 >
-                  <th class="py-2.5 px-3">Tramo de caída</th>
-                  <th class="py-2.5 px-3 text-center">Caída máx. (%)</th>
-                  <th class="py-2.5 px-3 text-center">Puntos asignados</th>
-                  <th class="py-2.5 px-3">Comportamiento financiero</th>
+                  <th scope="col" class="py-2.5 px-3">Tramo de caída</th>
+                  <th scope="col" class="py-2.5 px-3 text-center">Caída máx. (%)</th>
+                  <th scope="col" class="py-2.5 px-3 text-center">Puntos asignados</th>
+                  <th scope="col" class="py-2.5 px-3">Comportamiento financiero</th>
                 </tr>
               </thead>
               <tbody
@@ -162,10 +174,11 @@
         >
       </div>
       <div>
-        <span>Listo para despliegue en GitHub Pages</span>
+        <pwa-badge variant="neutral" [label]="'v' + appVersion"></pwa-badge>
       </div>
     </div>
   </footer>
+  </div>
 
   <!-- Modal Dialogs -->
   <app-asset-modal

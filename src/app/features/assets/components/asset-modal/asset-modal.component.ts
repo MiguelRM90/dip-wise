@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PwaBadgeComponent, PwaModalComponent } from 'pwa-ui-core/components';
 import { PwaToastService } from 'pwa-ui-core/services';
 import {
   Asset,
@@ -24,11 +25,18 @@ import {
   resolveAthPrice,
   validateIsin,
 } from '../../../../core';
-import { DecimalInputDirective } from '../../../../shared';
+import { DecimalInputDirective, FocusTrapDirective } from '../../../../shared';
 
 @Component({
   selector: 'app-asset-modal',
-  imports: [NgClass, FormsModule, DecimalInputDirective],
+  imports: [
+    NgClass,
+    FormsModule,
+    DecimalInputDirective,
+    FocusTrapDirective,
+    PwaModalComponent,
+    PwaBadgeComponent,
+  ],
   templateUrl: './asset-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

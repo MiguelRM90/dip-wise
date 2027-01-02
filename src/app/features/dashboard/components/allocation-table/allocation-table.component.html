@@ -126,52 +126,57 @@
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
             <!-- Asset Info -->
             <td class="py-3 px-4 sticky-col sticky-col-cell">
-              <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <span class="truncate">{{ row.asset.ticker }}</span>
-                @if (row.asset.currency) {
-                  <span
-                    class="text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0"
-                    [ngClass]="
-                      item.isNonEur
-                        ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                    "
-                    [title]="
-                      item.isNonEur
-                        ? 'Cotiza en ' + row.asset.currency + ' (aportación en EUR)'
-                        : 'Cotiza en EUR'
-                    "
-                  >
-                    {{ row.asset.currency }}
-                  </span>
-                }
-                <!-- Status Indicator -->
-                @if (row.asset.status === 'loading') {
-                  <span
-                    class="inline-block w-2 h-2 rounded-full bg-sky-500 animate-ping shrink-0"
-                    title="Actualizando cotización..."
-                  ></span>
-                } @else if (row.asset.status === 'error') {
-                  <span
-                    class="inline-block w-2 h-2 rounded-full bg-rose-500 cursor-pointer shrink-0"
-                    [title]="row.asset.statusMessage || 'Error de cotización'"
-                  ></span>
-                } @else if (row.asset.status === 'success') {
-                  <span
-                    class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0"
-                    [title]="row.asset.statusMessage || 'Cotización actualizada'"
-                  ></span>
-                }
-              </div>
-              <div class="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate">
-                {{ row.asset.isin }}
-              </div>
-              <div
-                class="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px] sm:max-w-[165px]"
-                [title]="row.asset.name"
+              <button
+                type="button"
+                class="asset-tooltip-trigger"
+                [appTooltip]="item.assetTooltip"
               >
-                {{ row.asset.name }}
-              </div>
+                <span class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <span class="truncate">{{ row.asset.ticker }}</span>
+                  @if (row.asset.currency) {
+                    <span
+                      class="text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0"
+                      [ngClass]="
+                        item.isNonEur
+                          ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      "
+                      [title]="
+                        item.isNonEur
+                          ? 'Cotiza en ' + row.asset.currency + ' (aportación en EUR)'
+                          : 'Cotiza en EUR'
+                      "
+                    >
+                      {{ row.asset.currency }}
+                    </span>
+                  }
+                  <!-- Status Indicator -->
+                  @if (row.asset.status === 'loading') {
+                    <span
+                      class="inline-block w-2 h-2 rounded-full bg-sky-500 animate-ping shrink-0"
+                      title="Actualizando cotización..."
+                    ></span>
+                  } @else if (row.asset.status === 'error') {
+                    <span
+                      class="inline-block w-2 h-2 rounded-full bg-rose-500 cursor-pointer shrink-0"
+                      [title]="row.asset.statusMessage || 'Error de cotización'"
+                    ></span>
+                  } @else if (row.asset.status === 'success') {
+                    <span
+                      class="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0"
+                      [title]="row.asset.statusMessage || 'Cotización actualizada'"
+                    ></span>
+                  }
+                </span>
+                <span class="block text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate">
+                  {{ row.asset.isin }}
+                </span>
+                <span
+                  class="block text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px] sm:max-w-[165px]"
+                >
+                  {{ row.asset.name }}
+                </span>
+              </button>
             </td>
 
             <!-- Category -->
@@ -396,41 +401,29 @@
                   Ponderaciones:
                 </span>
                 <!-- Equities Weight Badge -->
-                <span
-                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                  [ngClass]="
-                    s.isEquityWeightValid
-                      ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40 dark:border-emerald-700/60'
-                      : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
-                  "
+                <pwa-badge
+                  [variant]="s.isEquityWeightValid ? 'success' : 'warning'"
+                  [label]="'RV: ' + s.equityWeightSum + '% ' + (s.isEquityWeightValid ? '✓' : '⚠️')"
                   [title]="
                     s.isEquityWeightValid
                       ? 'Ponderación de RV completa'
                       : 'La ponderación de RV debe sumar exactamente 100%'
                   "
-                >
-                  <span>RV: {{ s.equityWeightSum }}%</span>
-                  <span>{{ s.isEquityWeightValid ? '✓' : '⚠️' }}</span>
-                </span>
+                ></pwa-badge>
 
                 <!-- Safe Haven Weight Badge -->
                 @if (s.safeHavenBudget > 0 || s.safeHavenWeightSum > 0) {
-                  <span
-                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                    [ngClass]="
-                      s.isSafeHavenWeightValid
-                        ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40 dark:border-emerald-700/60'
-                        : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/40 dark:border-amber-700/60'
+                  <pwa-badge
+                    [variant]="s.isSafeHavenWeightValid ? 'success' : 'warning'"
+                    [label]="
+                      'Oro: ' + s.safeHavenWeightSum + '% ' + (s.isSafeHavenWeightValid ? '✓' : '⚠️')
                     "
                     [title]="
                       s.isSafeHavenWeightValid
                         ? 'Ponderación de Oro completa'
                         : 'La ponderación de Oro debe sumar exactamente 100%'
                     "
-                  >
-                    <span>Oro: {{ s.safeHavenWeightSum }}%</span>
-                    <span>{{ s.isSafeHavenWeightValid ? '✓' : '⚠️' }}</span>
-                  </span>
+                  ></pwa-badge>
                 }
               </div>
             </td>

@@ -1,11 +1,12 @@
 import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { PwaBadgeComponent } from 'pwa-ui-core/components';
 import { PwaService, PwaToastService, ThemeService } from 'pwa-ui-core/services';
 import { QuoteService, UI_MESSAGES } from '../../../core';
 
 @Component({
   selector: 'app-header',
-  imports: [NgClass],
+  imports: [NgClass, PwaBadgeComponent],
   templateUrl: './header.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

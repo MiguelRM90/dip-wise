@@ -1,3 +1,19 @@
 .stroke-width-16 {
   stroke-width: 17;
 }
+
+.chart-slice:focus-visible {
+  outline: 2px solid var(--pwa-brand-500, #0284c7);
+  outline-offset: 2px;
+}
+
+.chart-legend-item {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+}
+
+.chart-legend-item:focus-visible {
+  outline: 2px solid var(--pwa-brand-500, #0284c7);
+  outline-offset: 1px;
+}

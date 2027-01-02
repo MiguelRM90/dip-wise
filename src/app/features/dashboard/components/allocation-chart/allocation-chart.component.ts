@@ -1,9 +1,12 @@
 import { CurrencyPipe, NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AssetAllocation, DcaEngineService } from '../../../../core';
+import { TooltipDirective, formatAssetTooltip } from '../../../../shared';
 
 interface ChartSlice {
   allocation: AssetAllocation;
+  tooltipText: string;
+  ariaLabel: string;
   color: string;
   strokeDasharray: string;
   strokeDashoffset: number;
@@ -25,7 +28,7 @@ const COLOR_PALETTE = [
 
 @Component({
   selector: 'app-allocation-chart',
-  imports: [CurrencyPipe, NgClass],
+  imports: [CurrencyPipe, NgClass, TooltipDirective],
   templateUrl: './allocation-chart.component.html',
   styleUrl: './allocation-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,12 +59,17 @@ export class AllocationChartComponent {
 
       accumulatedLength += rawLength;
 
+      const roundedPercentage = Math.round(percentage * 10) / 10;
+      const formattedAllocation = allocation.finalAllocation.toFixed(2).replace('.', ',');
+
       return {
         allocation,
+        tooltipText: formatAssetTooltip(allocation.asset),
+        ariaLabel: `${allocation.asset.ticker}: ${formattedAllocation} € (${roundedPercentage}%)`,
         color: COLOR_PALETTE[index % COLOR_PALETTE.length],
         strokeDasharray,
         strokeDashoffset,
-        percentage: Math.round(percentage * 10) / 10,
+        percentage: roundedPercentage,
       };
     });
   });

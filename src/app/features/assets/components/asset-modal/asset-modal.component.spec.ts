@@ -181,4 +181,61 @@ describe('AssetModalComponent', () => {
       expect.stringContaining('12 caracteres'),
     );
   });
+
+  it('should render PwaModalComponent dialog semantics, close on Escape, trap focus, and link labels (A6)', async () => {
+    const closeSpy = vi.fn();
+    component.close.subscribe(closeSpy);
+
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement | null;
+    expect(dialog).toBeTruthy();
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(dialog?.getAttribute('aria-label')).toBe('Nuevo Activo en Cartera');
+
+    const labels = Array.from(
+      fixture.nativeElement.querySelectorAll('label[for]'),
+    ) as HTMLLabelElement[];
+    expect(labels.length).toBe(6);
+    for (const label of labels) {
+      const targetId = label.getAttribute('for')!;
+      expect(fixture.nativeElement.querySelector(`#${targetId}`)).toBeTruthy();
+    }
+
+    const footerButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('.pwa-modal__footer button'),
+    ) as HTMLButtonElement[];
+    expect(footerButtons.length).toBe(2);
+    const submitButton = footerButtons[1];
+    expect(submitButton.getAttribute('form')).toBe('asset-modal-form');
+
+    const firstCloseBtn = dialog?.querySelector('.pwa-modal__header button') as HTMLButtonElement;
+    submitButton.focus();
+    const tabEvent = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
+    document.dispatchEvent(tabEvent);
+    expect(tabEvent.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(firstCloseBtn);
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should submit the form when clicking the footer submit button linked via form attribute (A6)', () => {
+    const initialCount = store.assets().length;
+
+    component.formIsin.set('FR0010315770');
+    component.formTicker.set('CW8.PA');
+    component.formName.set('Amundi MSCI World');
+    component.formCategory.set('equity');
+    component.formBaseWeight.set(10);
+    component.formCurrentPrice.set(500);
+    component.formAthPrice.set(520);
+    fixture.detectChanges();
+
+    const submitButton = fixture.nativeElement.querySelector(
+      '.pwa-modal__footer button[type="submit"]',
+    ) as HTMLButtonElement;
+    submitButton.click();
+
+    expect(store.assets().length).toBe(initialCount + 1);
+    expect(store.assets().some((a) => a.isin === 'FR0010315770')).toBe(true);
+  });
 });

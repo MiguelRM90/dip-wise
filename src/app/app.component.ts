@@ -1,7 +1,7 @@
 import { NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { PwaToastContainerComponent } from 'pwa-ui-core/components';
-import { Asset, DRAWDOWN_BRACKETS, DrawdownBracket } from './core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { PwaBadgeComponent, PwaToastContainerComponent } from 'pwa-ui-core/components';
+import { APP_VERSION, Asset, DRAWDOWN_BRACKETS, DrawdownBracket } from './core';
 import { AssetModalComponent } from './features/assets';
 import {
   AllocationChartComponent,
@@ -39,6 +39,7 @@ const buildExplainerRows = (): ExplainerRow[] =>
   imports: [
     NgClass,
     HeaderComponent,
+    PwaBadgeComponent,
     PwaToastContainerComponent,
     KpiCardsComponent,
     AllocationTableComponent,
@@ -51,11 +52,17 @@ const buildExplainerRows = (): ExplainerRow[] =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppComponent {
+  readonly appVersion = APP_VERSION;
   readonly isAssetModalOpen = signal<boolean>(false);
   readonly editingAsset = signal<Asset | null>(null);
   readonly isSettingsModalOpen = signal<boolean>(false);
+  readonly isAnyModalOpen = computed(() => this.isAssetModalOpen() || this.isSettingsModalOpen());
   readonly showStrategyExplainer = signal<boolean>(false);
   readonly explainerRows = buildExplainerRows();
+
+  toggleStrategyExplainer(): void {
+    this.showStrategyExplainer.update((open) => !open);
+  }
 
   openAddAssetModal(): void {
     this.editingAsset.set(null);

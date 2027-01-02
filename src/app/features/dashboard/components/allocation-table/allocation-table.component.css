@@ -162,3 +162,22 @@ tr:hover .sticky-col-cell {
 :host-context([data-theme="dark"]) .sticky-col-footer {
   background-color: #1e293b;
 }
+
+.asset-tooltip-trigger {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.asset-tooltip-trigger:focus-visible {
+  outline: 2px solid var(--pwa-brand-500, #0284c7);
+  outline-offset: 2px;
+  border-radius: var(--pwa-radius-sm, 8px);
+}
