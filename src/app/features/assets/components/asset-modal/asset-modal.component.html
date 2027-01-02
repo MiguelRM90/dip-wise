@@ -6,31 +6,20 @@
   maxWidth="32rem"
   (close)="handleClose()"
 >
-  <span
-    modal-icon
-    class="p-2 rounded-xl bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-400 shrink-0"
-  >
-    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-      <path
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-      />
+  <span modal-icon class="dw-modal-icon">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
     </svg>
   </span>
 
-  <form id="asset-modal-form" (ngSubmit)="onSubmit()" class="space-y-4">
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <form id="asset-modal-form" (ngSubmit)="onSubmit()" class="modal-form">
+    <div class="pwa-grid-2">
       <!-- ISIN -->
-      <div>
-        <label
-          for="asset-isin"
-          class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-        >
-          Código ISIN <span class="text-rose-600 dark:text-rose-400">*</span>
+      <div class="pwa-input-group">
+        <label for="asset-isin" class="pwa-label">
+          <span>Código ISIN <span class="required-mark">*</span></span>
         </label>
-        <div class="flex gap-2">
+        <div class="field-row">
           <input
             id="asset-isin"
             type="text"
@@ -40,31 +29,19 @@
             (ngModelChange)="formIsin.set($event)"
             name="formIsin"
             (keyup.enter)="fetchByIsin()"
-            class="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none uppercase"
+            class="pwa-input modal-input input-mono input-upper"
           />
           <button
             type="button"
             (click)="fetchByIsin()"
             [disabled]="isFetchingQuote()"
-            class="shrink-0 px-2.5 py-1 text-xs font-semibold rounded-xl bg-sky-700 hover:bg-sky-800 text-white transition-colors disabled:opacity-50 flex items-center gap-1 shadow-sm"
+            class="pwa-btn pwa-btn--primary pwa-btn--sm modal-inline-btn"
             title="Buscar Ticker, Nombre y Precios automáticamente por ISIN"
           >
             @if (isFetchingQuote()) {
-              <svg
-                class="w-4 h-4 animate-spin text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <circle
-                  class="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  stroke-width="4"
-                ></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              <svg class="spinner-icon pwa-animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="spinner-track" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="spinner-arc" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
               </svg>
             } @else {
               <span>🔍 Buscar</span>
@@ -72,21 +49,16 @@
           </button>
         </div>
         @if (isinValidationError(); as isinError) {
-          <p class="text-[10px] text-rose-600 dark:text-rose-400 mt-1 font-medium">
-            {{ isinError }}
-          </p>
+          <p class="field-error">{{ isinError }}</p>
         }
       </div>
 
       <!-- Ticker -->
-      <div>
-        <label
-          for="asset-ticker"
-          class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-        >
-          Ticker de Mercado <span class="text-rose-600 dark:text-rose-400">*</span>
+      <div class="pwa-input-group">
+        <label for="asset-ticker" class="pwa-label">
+          <span>Ticker de Mercado <span class="required-mark">*</span></span>
         </label>
-        <div class="flex gap-2">
+        <div class="field-row">
           <input
             id="asset-ticker"
             type="text"
@@ -96,31 +68,19 @@
             (ngModelChange)="onTickerInputChange($event)"
             name="formTicker"
             (keyup.enter)="fetchByTicker()"
-            class="w-full px-3 py-2 text-xs font-semibold uppercase rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
+            class="pwa-input modal-input input-strong input-upper"
           />
           <button
             type="button"
             (click)="fetchByTicker()"
             [disabled]="isFetchingQuote()"
-            class="shrink-0 px-2.5 py-1 text-xs font-medium rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors disabled:opacity-50"
+            class="pwa-btn pwa-btn--secondary pwa-btn--sm modal-inline-btn"
             title="Consultar precio y ATH en mercado por Ticker"
           >
             @if (isFetchingQuote()) {
-              <svg
-                class="w-4 h-4 animate-spin text-sky-500"
-                fill="none"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <circle
-                  class="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  stroke-width="4"
-                ></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              <svg class="spinner-icon spinner-icon--brand pwa-animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="spinner-track" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="spinner-arc" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
               </svg>
             } @else {
               <span>📊 Cotizar</span>
@@ -130,35 +90,23 @@
       </div>
     </div>
 
-    <!-- Alternative markets pill selector if ISIN search returned multiple listings -->
+    <!-- Alternative markets pill selector -->
     @if (alternativeQuotes().length > 1) {
-      <div
-        class="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 text-xs"
-      >
-        <div class="flex items-center justify-between gap-1 mb-1.5">
-          <span class="font-semibold text-sky-900 dark:text-sky-300"
-            >Bolsas / divisas disponibles:</span
-          >
-          <span class="text-slate-500 dark:text-slate-400 text-[10px]"
-            >Haz clic para cambiar</span
-          >
+      <div class="market-box">
+        <div class="market-box__header">
+          <span class="market-box__title">Bolsas / divisas disponibles:</span>
+          <span class="market-box__hint">Haz clic para cambiar</span>
         </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="market-pills">
           @for (q of alternativeQuotes(); track q.symbol) {
             <button
               type="button"
               (click)="selectAlternativeQuote(q)"
-              class="px-2 py-0.5 rounded-lg text-xs font-mono font-medium transition-colors"
-              [ngClass]="
-                formTicker() === q.symbol
-                  ? 'bg-sky-700 text-white font-bold shadow-sm'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:border-sky-500'
-              "
+              class="market-pill"
+              [class.market-pill--active]="formTicker() === q.symbol"
             >
               {{ q.symbol }}
-              <span class="text-[10px] opacity-75"
-                >({{ q.exchDisp || q.exchange || 'Mkt' }})</span
-              >
+              <span class="market-pill__exch">({{ q.exchDisp || q.exchange || 'Mkt' }})</span>
             </button>
           }
         </div>
@@ -166,12 +114,9 @@
     }
 
     <!-- Asset Name -->
-    <div>
-      <label
-        for="asset-name"
-        class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-      >
-        Nombre del Activo <span class="text-rose-600 dark:text-rose-400">*</span>
+    <div class="pwa-input-group">
+      <label for="asset-name" class="pwa-label">
+        <span>Nombre del Activo <span class="required-mark">*</span></span>
       </label>
       <input
         id="asset-name"
@@ -181,28 +126,19 @@
         [ngModel]="formName()"
         (ngModelChange)="formName.set($event)"
         name="formName"
-        class="w-full px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
+        class="pwa-input modal-input"
       />
     </div>
 
     <!-- Category -->
-    <div>
-      <span
-        id="asset-category-label"
-        class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-      >
-        Categoría del Activo
-      </span>
-      <div class="grid grid-cols-2 gap-3" role="group" aria-labelledby="asset-category-label">
+    <div class="pwa-input-group">
+      <span id="asset-category-label" class="pwa-label">Categoría del Activo</span>
+      <div class="category-grid" role="group" aria-labelledby="asset-category-label">
         <button
           type="button"
           (click)="formCategory.set('equity')"
-          class="flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition-all"
-          [ngClass]="
-            formCategory() === 'equity'
-              ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-400 dark:border-indigo-600 text-indigo-700 dark:text-indigo-300 shadow-sm'
-              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-          "
+          class="category-choice"
+          [class.category-choice--equity-active]="formCategory() === 'equity'"
         >
           <span>📈 Renta Variable</span>
         </button>
@@ -210,12 +146,8 @@
         <button
           type="button"
           (click)="formCategory.set('safe_haven')"
-          class="flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition-all"
-          [ngClass]="
-            formCategory() === 'safe_haven'
-              ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 dark:border-amber-600 text-amber-700 dark:text-amber-300 shadow-sm'
-              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-          "
+          class="category-choice"
+          [class.category-choice--gold-active]="formCategory() === 'safe_haven'"
         >
           <span>🪙 Oro / Refugio</span>
         </button>
@@ -223,14 +155,9 @@
     </div>
 
     <!-- Base Strategic Weight % -->
-    <div>
-      <div class="flex items-center justify-between mb-1">
-        <label
-          for="asset-base-weight"
-          class="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-        >
-          Ponderación Base (%)
-        </label>
+    <div class="pwa-input-group">
+      <div class="pwa-label">
+        <label for="asset-base-weight">Ponderación Base (%)</label>
         <pwa-badge
           [variant]="isCategoryWeightBalanced() ? 'success' : 'warning'"
           [label]="
@@ -243,7 +170,7 @@
           "
         ></pwa-badge>
       </div>
-      <div class="relative">
+      <div class="input-affix">
         <input
           id="asset-base-weight"
           type="text"
@@ -252,14 +179,12 @@
           [ngModel]="formBaseWeight()"
           (ngModelChange)="formBaseWeight.set($event)"
           name="formBaseWeight"
-          class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
+          class="pwa-input modal-input input-strong input-affix__field"
         />
-        <span class="absolute right-3 top-2 text-xs text-slate-600 dark:text-slate-400">%</span>
+        <span class="input-affix__unit" aria-hidden="true">%</span>
       </div>
       @if (!isCategoryWeightBalanced()) {
-        <p
-          class="text-[11px] text-amber-700 dark:text-amber-400 mt-1.5 flex items-center gap-1 font-medium"
-        >
+        <p class="field-feedback field-feedback--warn">
           <span>⚠️</span>
           <span>
             La suma en {{ formCategory() === 'equity' ? 'Renta Variable' : 'Oro / Refugio' }}
@@ -268,9 +193,7 @@
           </span>
         </p>
       } @else {
-        <p
-          class="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1.5 flex items-center gap-1 font-medium"
-        >
+        <p class="field-feedback field-feedback--ok">
           <span>✓</span>
           <span>
             La suma de ponderaciones en
@@ -281,17 +204,15 @@
       }
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="pwa-grid-2">
       <!-- Current Price -->
-      <div>
-        <label
-          for="asset-current-price"
-          class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-        >
-          Precio Actual ({{ currencyCodeLabel() }})
-          <span class="text-rose-600 dark:text-rose-400">*</span>
+      <div class="pwa-input-group">
+        <label for="asset-current-price" class="pwa-label">
+          <span>
+            Precio Actual ({{ currencyCodeLabel() }}) <span class="required-mark">*</span>
+          </span>
         </label>
-        <div class="relative">
+        <div class="input-affix">
           <input
             id="asset-current-price"
             type="text"
@@ -301,24 +222,20 @@
             (ngModelChange)="formCurrentPrice.set($event)"
             name="formCurrentPrice"
             [style.padding-right]="currencySymbol().length > 1 ? '2.75rem' : '1.75rem'"
-            class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
+            class="pwa-input modal-input input-strong"
           />
-          <span class="absolute right-3 top-2 text-xs text-slate-600 dark:text-slate-400">{{
-            currencySymbol()
-          }}</span>
+          <span class="input-affix__unit" aria-hidden="true">{{ currencySymbol() }}</span>
         </div>
       </div>
 
       <!-- ATH -->
-      <div>
-        <label
-          for="asset-ath-price"
-          class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-        >
-          Máximo Histórico ATH ({{ currencyCodeLabel() }})
-          <span class="text-rose-600 dark:text-rose-400">*</span>
+      <div class="pwa-input-group">
+        <label for="asset-ath-price" class="pwa-label">
+          <span>
+            Máximo Histórico ATH ({{ currencyCodeLabel() }}) <span class="required-mark">*</span>
+          </span>
         </label>
-        <div class="relative">
+        <div class="input-affix">
           <input
             id="asset-ath-price"
             type="text"
@@ -328,17 +245,15 @@
             (ngModelChange)="formAthPrice.set($event)"
             name="formAthPrice"
             [style.padding-right]="currencySymbol().length > 1 ? '2.75rem' : '1.75rem'"
-            class="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none"
+            class="pwa-input modal-input input-strong"
           />
-          <span class="absolute right-3 top-2 text-xs text-slate-600 dark:text-slate-400">{{
-            currencySymbol()
-          }}</span>
+          <span class="input-affix__unit" aria-hidden="true">{{ currencySymbol() }}</span>
         </div>
       </div>
     </div>
 
     @if (isNonEur()) {
-      <p class="text-[11px] text-amber-700 dark:text-amber-400 flex items-center gap-1 font-medium">
+      <p class="field-feedback field-feedback--warn">
         <span>⚠️</span>
         <span>
           Este activo cotiza en <strong>{{ formCurrency() }}</strong> (no EUR). El cálculo de caída
@@ -350,18 +265,14 @@
   </form>
 
   <ng-container modal-footer>
-    <button
-      type="button"
-      (click)="handleClose()"
-      class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-    >
+    <button type="button" (click)="handleClose()" class="pwa-btn pwa-btn--secondary pwa-btn--sm">
       Cancelar
     </button>
 
     <button
       type="submit"
       form="asset-modal-form"
-      class="px-5 py-2 text-xs font-bold rounded-xl bg-sky-700 hover:bg-sky-800 text-white shadow-sm transition-colors"
+      class="pwa-btn pwa-btn--primary pwa-btn--sm"
     >
       {{ editingAsset() ? 'Guardar Cambios' : 'Añadir a Cartera' }}
     </button>

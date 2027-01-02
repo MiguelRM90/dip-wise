@@ -1,11 +1,12 @@
-import { CurrencyPipe, NgClass } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DcaEngineService } from '../../../../core';
 
 @Component({
   selector: 'app-kpi-cards',
-  imports: [CurrencyPipe, NgClass],
+  imports: [CurrencyPipe],
   templateUrl: './kpi-cards.component.html',
+  styleUrl: './kpi-cards.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class KpiCardsComponent {

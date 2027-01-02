@@ -40,7 +40,8 @@ describe('AllocationTableComponent', () => {
     ) as HTMLButtonElement;
     expect(trigger).toBeTruthy();
 
-    const truncatedName = trigger.querySelector('.max-w-\\[140px\\]');
+    const truncatedName = trigger.querySelector('.asset-name');
+    expect(truncatedName).toBeTruthy();
     expect(truncatedName?.getAttribute('title')).toBeNull();
 
     const tooltipId = trigger.getAttribute('aria-describedby');

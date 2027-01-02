@@ -1,42 +1,31 @@
-<header
-  class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 transition-colors w-full"
->
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
-    <div class="flex items-center justify-between gap-2 sm:gap-4">
+<header class="app-header">
+  <div class="pwa-container app-header__inner">
+    <div class="app-header__bar">
       <!-- Logo & Brand -->
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <img
-          src="favicon.svg"
-          alt="DipWise Logo"
-          class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl shadow-lg shadow-sky-500/20 shrink-0"
-        />
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 sm:gap-2">
-            <h1
-              class="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r bg-clip-text text-transparent truncate"
-            >
-              DipWise
-            </h1>
-            <!-- Connection status indicator for mobile screens -->
+      <div class="app-header__brand">
+        <img src="favicon.svg" alt="DipWise Logo" class="app-header__logo" />
+        <div class="app-header__identity">
+          <div class="app-header__title-row">
+            <h1 class="app-header__title">DipWise</h1>
             <span
-              class="w-2 h-2 rounded-full md:hidden shrink-0"
-              [ngClass]="pwaService.isOnline() ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'"
+              class="app-header__status-dot"
+              [class.app-header__status-dot--online]="pwaService.isOnline()"
+              [class.pwa-animate-pulse]="pwaService.isOnline()"
               [title]="pwaService.isOnline() ? statusLabels.online : statusLabels.offline"
             ></span>
-            <span class="hidden sm:inline-flex shrink-0">
+            <span class="app-header__strategy-badge">
               <pwa-badge variant="info" label="DCA Táctico ATH"></pwa-badge>
             </span>
           </div>
-          <p class="text-xs text-slate-600 dark:text-slate-400 hidden sm:block truncate">
+          <p class="app-header__subtitle">
             Value Averaging & Asignación Óptima por ISIN
           </p>
         </div>
       </div>
 
       <!-- Actions -->
-      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-        <!-- Online / Offline indicator (desktop/tablet) -->
-        <div class="hidden md:flex shrink-0">
+      <div class="app-header__actions">
+        <div class="app-header__online-badge">
           <pwa-badge
             [variant]="pwaService.isOnline() ? 'success' : 'danger'"
             [label]="pwaService.isOnline() ? statusLabels.online : statusLabels.offline"
@@ -45,15 +34,15 @@
           ></pwa-badge>
         </div>
 
-        <!-- Install PWA button -->
         @if (pwaService.canInstall()) {
           <button
+            type="button"
             (click)="installPwa()"
-            class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-700 hover:bg-sky-800 text-white shadow-sm transition-all shrink-0"
+            class="pwa-btn pwa-btn--primary pwa-btn--sm app-header__btn"
             title="Instalar en tu dispositivo"
             aria-label="Instalar App"
           >
-            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg class="app-header__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -61,24 +50,25 @@
                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
               />
             </svg>
-            <span class="hidden sm:inline">Instalar App</span>
+            <span class="app-header__btn-label">Instalar App</span>
           </button>
         }
 
-        <!-- Sync Quotes Button -->
         <button
+          type="button"
           (click)="syncQuotes()"
           [disabled]="quoteService.isUpdating()"
-          class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+          class="pwa-btn pwa-btn--secondary pwa-btn--sm app-header__btn"
           title="Actualizar cotizaciones del mercado"
           aria-label="Actualizar Precios"
         >
           <svg
-            class="w-4 h-4 shrink-0 text-sky-700 dark:text-sky-400"
-            [ngClass]="{ 'animate-spin': quoteService.isUpdating() }"
+            class="app-header__icon app-header__icon--brand"
+            [class.pwa-animate-spin]="quoteService.isUpdating()"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
+            aria-hidden="true"
           >
             <path
               stroke-linecap="round"
@@ -87,19 +77,19 @@
               d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
             />
           </svg>
-          <span class="hidden sm:inline">
+          <span class="app-header__btn-label">
             {{ quoteService.isUpdating() ? 'Actualizando...' : 'Actualizar Precios' }}
           </span>
         </button>
 
-        <!-- Add Asset Button -->
         <button
+          type="button"
           (click)="openAddAsset.emit()"
-          class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition-colors shrink-0"
+          class="pwa-btn pwa-btn--emerald pwa-btn--sm app-header__btn"
           title="Añadir Activo"
           aria-label="Añadir Activo"
         >
-          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="app-header__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -107,17 +97,17 @@
               d="M12 4v16m8-8H4"
             />
           </svg>
-          <span class="hidden sm:inline">Añadir Activo</span>
+          <span class="app-header__btn-label">Añadir Activo</span>
         </button>
 
-        <!-- Settings Button -->
         <button
+          type="button"
           (click)="openSettings.emit()"
-          class="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 transition-colors shrink-0"
+          class="pwa-btn pwa-btn--ghost pwa-btn--icon app-header__icon-btn"
           title="Configuración de Cartera y API"
           aria-label="Configuración"
         >
-          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="app-header__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -133,20 +123,20 @@
           </svg>
         </button>
 
-        <!-- Theme Toggle -->
         <button
+          type="button"
           (click)="themeService.toggleTheme()"
-          class="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 transition-colors shrink-0"
+          class="pwa-btn pwa-btn--ghost pwa-btn--icon app-header__icon-btn"
           title="Alternar Modo Oscuro/Claro"
           aria-label="Alternar Modo Oscuro o Claro"
         >
           @if (themeService.isDark()) {
-            <!-- Sun Icon -->
             <svg
-              class="w-4 h-4 shrink-0 text-amber-400"
+              class="app-header__icon app-header__icon--sun"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 stroke-linecap="round"
@@ -156,13 +146,7 @@
               />
             </svg>
           } @else {
-            <!-- Moon Icon -->
-            <svg
-              class="w-4 h-4 shrink-0 text-slate-700"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
+            <svg class="app-header__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"

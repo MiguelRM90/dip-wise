@@ -1,0 +1,197 @@
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  border-bottom: 1px solid var(--pwa-border);
+  background-color: var(--dw-header-bg);
+  backdrop-filter: blur(12px);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.app-header__inner {
+  padding-block: 0.625rem;
+}
+
+.app-header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.app-header__logo {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--pwa-radius-md);
+  box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.2);
+  flex-shrink: 0;
+}
+
+.app-header__identity {
+  min-width: 0;
+}
+
+.app-header__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.app-header__title {
+  margin: 0;
+  font-size: var(--pwa-text-lg);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  background-image: var(--dw-brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .app-header__title {
+    background-image: none;
+    color: CanvasText;
+  }
+}
+
+.app-header__status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--pwa-radius-full);
+  background-color: var(--pwa-danger);
+  flex-shrink: 0;
+}
+
+.app-header__status-dot--online {
+  background-color: var(--pwa-success);
+}
+
+.app-header__strategy-badge,
+.app-header__subtitle,
+.app-header__btn-label,
+.app-header__online-badge {
+  display: none;
+}
+
+.app-header__subtitle {
+  margin: 0;
+  font-size: var(--pwa-text-xs);
+  color: var(--pwa-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.app-header__btn {
+  min-height: 34px;
+  padding: 0.375rem 0.625rem;
+  font-size: var(--pwa-text-xs);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.app-header__icon-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0.375rem;
+  border-radius: var(--pwa-radius-sm);
+  flex-shrink: 0;
+}
+
+.app-header__icon-btn:hover:not(:disabled) {
+  border-color: var(--pwa-border-strong);
+}
+
+.app-header__icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.app-header__icon--brand {
+  color: var(--pwa-brand-text);
+}
+
+.app-header__icon--sun {
+  color: #fbbf24;
+}
+
+@media (min-width: 640px) {
+  .app-header__inner {
+    padding-block: 0.875rem;
+  }
+
+  .app-header__bar,
+  .app-header__brand {
+    gap: 0.75rem;
+  }
+
+  .app-header__logo {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .app-header__title-row,
+  .app-header__actions {
+    gap: 0.5rem;
+  }
+
+  .app-header__title {
+    font-size: var(--pwa-text-xl);
+  }
+
+  .app-header__strategy-badge {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .app-header__subtitle,
+  .app-header__btn-label {
+    display: inline;
+  }
+
+  .app-header__btn {
+    padding-inline: 0.75rem;
+  }
+
+  .app-header__icon-btn {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .app-header__status-dot {
+    display: none;
+  }
+
+  .app-header__online-badge {
+    display: flex;
+    flex-shrink: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-header__inner {
+    padding-inline: 2rem;
+  }
+}

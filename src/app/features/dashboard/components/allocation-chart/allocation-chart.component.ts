@@ -1,4 +1,4 @@
-import { CurrencyPipe, NgClass } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AssetAllocation, DcaEngineService } from '../../../../core';
 import { TooltipDirective, formatAssetTooltip } from '../../../../shared';
@@ -28,7 +28,7 @@ const COLOR_PALETTE = [
 
 @Component({
   selector: 'app-allocation-chart',
-  imports: [CurrencyPipe, NgClass, TooltipDirective],
+  imports: [CurrencyPipe, TooltipDirective],
   templateUrl: './allocation-chart.component.html',
   styleUrl: './allocation-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

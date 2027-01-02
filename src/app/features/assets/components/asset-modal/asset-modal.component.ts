@@ -1,4 +1,3 @@
-import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,7 +29,6 @@ import { DecimalInputDirective, FocusTrapDirective } from '../../../../shared';
 @Component({
   selector: 'app-asset-modal',
   imports: [
-    NgClass,
     FormsModule,
     DecimalInputDirective,
     FocusTrapDirective,
@@ -38,6 +36,7 @@ import { DecimalInputDirective, FocusTrapDirective } from '../../../../shared';
     PwaBadgeComponent,
   ],
   templateUrl: './asset-modal.component.html',
+  styleUrl: './asset-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssetModalComponent {

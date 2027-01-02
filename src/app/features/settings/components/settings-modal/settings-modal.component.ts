@@ -1,4 +1,3 @@
-import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,7 +28,7 @@ const roundPercentage = (value: number): number => Math.round(value * 100) / 100
 
 @Component({
   selector: 'app-settings-modal',
-  imports: [NgClass, FormsModule, DecimalInputDirective, FocusTrapDirective, PwaModalComponent],
+  imports: [FormsModule, DecimalInputDirective, FocusTrapDirective, PwaModalComponent],
   templateUrl: './settings-modal.component.html',
   styleUrl: './settings-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
